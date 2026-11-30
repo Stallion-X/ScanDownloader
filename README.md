@@ -1,2 +1,96 @@
 # ScanDownloader
-ScanDownloader
+
+把数字图书馆里的扫描件(乐谱、手稿等)整本下载下来的 Windows 小工具。粘贴链接,点"开始",就能得到每一页的原图,并打包成 zip、图片文件夹或 PDF。
+
+## 功能
+
+- **Gallica(法国国家图书馆)**:通过 IIIF 接口下载每页的全分辨率原图。
+- **并发**:单个文档的多页并发下载,也可以同时下载多个文档。
+- **断点续传**:已下好的页会跳过,中断后重新开始只补缺的页。
+- **校验**:每页检查是不是完整的 JPEG,不完整就自动重试;zip 打包后逐项校验。
+- **代理**:不使用 / 系统代理 / 自定义,默认是 `http://127.0.0.1:10809`。
+- **被 Cloudflare 拦截时**:可以导入浏览器的 Cookie,见下文。
+- **插件**:把一个 `.py` 文件放进 exe 旁边的 `providers\` 文件夹,就能支持新网站,不用重新打包。
+
+## 使用
+
+1. 按下文"从源码运行和构建"打包出 `ScanDownloader.exe`。它是单个文件,运行时不需要安装 Python。
+2. 双击运行,在"下载链接"里每行粘贴一个链接,比如 `https://gallica.bnf.fr/ark:/12148/btv1b108641762/f1.item`。
+3. 按需修改设置,点"开始"。
+4. 设置在关闭窗口时保存到 exe 旁边的 `config.json`,日志写在 `scandl.log`。
+
+## 网站拒绝访问时:导入浏览器 Cookie
+
+Gallica 现在会用 Cloudflare 拦截非浏览器的请求,表现为一直返回 403。这时:
+
+1. 用 Chrome 打开该网站,等验证通过、页面正常显示。
+2. 按 F12 打开开发者工具,切到"网络"面板,刷新页面。
+3. 对该网站的任意一条请求点右键,选"复制" → "复制为 cURL (bash)"。
+4. 在程序里点"导入浏览器 Cookie...",粘贴后点"导入"。
+
+几点说明:
+
+- Cookie 保存在 exe 旁边的 `cookies.json`。它相当于你在该网站的登录凭据,不要发给别人。
+- Cookie 只通过 https 发给导入时的那个网站及其子域名。
+- 网站返回的新 Cookie 会自动更新进去;如果又被拦,最多重试 2 次就停下,并提示重新导入。重新导入后立即生效,正在进行的下载不用重开。
+
+## 插件
+
+程序第一次运行时会在 `providers\` 里生成一份 `README.txt`,写明插件的约定。最小的例子:
+
+```python
+from scandl.provider_api import BaseProvider
+from scandl.types import Document, HttpClient, Page
+
+
+class Example(BaseProvider):
+    name = "example"
+
+    def matches(self, url: str) -> bool:
+        return url.startswith("https://example.org/")
+
+    def resolve(self, url: str, http: HttpClient) -> Document:
+        pages = (Page(1, "1", "https://example.org/p1.jpg"),)
+        return Document(self.name, "id1", "Title", url, pages)
+
+
+PROVIDER = Example()
+```
+
+插件只负责把链接解析成每一页的图片地址,下载、重试、断点续传和打包都由程序完成。插件是普通的 Python 代码,和程序有相同的权限,只放你信任的文件。
+
+## 从源码运行和构建
+
+需要 Windows 和 Python 3.12。
+
+```powershell
+python -m pip install "curl_cffi==0.17.0" pillow img2pdf pytest pyinstaller
+python app.py          # 直接运行
+python -m pytest       # 跑测试
+.\build.ps1            # 打包成 ScanDownloader.exe,输出在仓库根目录
+```
+
+## 目录结构
+
+| 路径 | 内容 |
+| --- | --- |
+| `app.py` | 入口:日志、配置、插件加载,启动窗口 |
+| `scandl/` | 下载核心:配置、HTTP、下载引擎、任务队列、打包、插件加载、Gallica |
+| `gui/` | tkinter 界面 |
+| `tests/` | pytest 测试 |
+| `build.ps1` | PyInstaller 单文件打包脚本 |
+| `legacy/` | 第一版存档,见下文 |
+
+## 第一版(legacy/)
+
+`legacy/` 里是早年手写的下载脚本,只做存档,不再维护:
+
+- `PicSpiderTemplate.py` 按切片下载一页的各个小块,再拼成整页。
+- `gallica.py`、`kbr.py`、`polona.py` 分别对应 Gallica、比利时皇家图书馆(KBR)、波兰数字图书馆(Polona),配置在同名的 `*_spider.yml` 里。
+- `archive.org.py` 下载单本 archive.org 图书的页面图片。
+
+在 `legacy/` 目录里运行,依赖见 `legacy/requirements.txt`。
+
+## 许可
+
+[MIT](LICENSE)
