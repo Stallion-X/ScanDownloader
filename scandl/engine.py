@@ -1,0 +1,158 @@
+"""Per-document page downloader: worker pool, retry, resume, atomic writes, cancellation."""
+
+from __future__ import annotations
+
+import os
+import threading
+import time
+from collections.abc import Callable
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from dataclasses import dataclass
+from pathlib import Path
+
+from scandl.errors import DownloadFailed, HttpStatusError, InvalidPageError, NetworkError
+from scandl.naming import page_filename
+from scandl.types import Config, Document, EngineEvent, HttpClient, LogLine, Page, PageDone
+
+_POLL_S = 0.1
+_WAIT_SLICE_S = 0.2
+_RETRYABLE = (NetworkError, HttpStatusError, InvalidPageError)
+
+
+class DownloadCancelled(Exception):
+    """Internal signal: the user cancelled. Never a failure; the runner emits Cancelled."""
+
+
+def default_backoff(attempt: int) -> float:
+    return float(min(5 * attempt, 30))
+
+
+@dataclass(frozen=True, slots=True)
+class EngineContext:
+    cfg: Config
+    http: HttpClient
+    cancel: threading.Event
+    emit: Callable[[EngineEvent], None]
+    job_id: int
+    backoff_s: Callable[[int], float] = default_backoff
+
+
+@dataclass(frozen=True, slots=True)
+class DownloadPlan:
+    doc: Document
+    pages_dir: Path
+    validate: Callable[[bytes], bool]
+
+
+def download_document(plan: DownloadPlan, ctx: EngineContext) -> Path:
+    """Download every page into plan.pages_dir and return it.
+
+    Raises DownloadFailed when a page exhausts its retries and DownloadCancelled when
+    ctx.cancel is set. Pages already written stay on disk for resume.
+    """
+    try:
+        plan.pages_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise DownloadFailed(f"cannot create {plan.pages_dir}: {exc}") from exc
+    return _PageDownload(plan, ctx).run()
+
+
+class _PageDownload:
+    def __init__(self, plan: DownloadPlan, ctx: EngineContext) -> None:
+        self._plan = plan
+        self._ctx = ctx
+        self._stop = threading.Event()
+        self._lock = threading.Lock()
+        self._done = 0
+
+    def run(self) -> Path:
+        pool = ThreadPoolExecutor(
+            max_workers=max(1, self._ctx.cfg.page_workers), thread_name_prefix="scandl-page"
+        )
+        try:
+            self._await([pool.submit(self._fetch, page) for page in self._plan.doc.pages])
+        finally:
+            self._stop.set()
+            pool.shutdown(wait=False, cancel_futures=True)
+        if self._ctx.cancel.is_set():
+            raise DownloadCancelled
+        return self._plan.pages_dir
+
+    def _await(self, futures: list[Future[None]]) -> None:
+        pending = set(futures)
+        while pending and not self._ctx.cancel.is_set():
+            finished, pending = wait(pending, timeout=_POLL_S, return_when=FIRST_COMPLETED)
+            for future in finished:
+                future.result()
+
+    def _halted(self) -> bool:
+        return self._stop.is_set() or self._ctx.cancel.is_set()
+
+    def _pause(self, seconds: float) -> bool:
+        """Cancellable backoff wait; True when the download was halted meanwhile."""
+        deadline = time.monotonic() + seconds
+        while not self._halted():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            self._ctx.cancel.wait(min(remaining, _WAIT_SLICE_S))
+        return True
+
+    def _fetch(self, page: Page) -> None:
+        path = self._plan.pages_dir / page_filename(page)
+        if self._ctx.cfg.resume and self._is_cached(path):
+            self._page_done(cached=True)
+            return
+        retries = self._ctx.cfg.retries
+        reason = "no attempt made"
+        for attempt in range(1, retries + 2):
+            if self._halted():
+                return
+            try:
+                data = self._get(page)
+            except _RETRYABLE as exc:
+                reason = exc.message
+            else:
+                self._store(path, data, page)
+                return
+            if attempt > retries:
+                break
+            self._ctx.emit(LogLine("warning", f"page {page.index}: {reason}; retry {attempt}/{retries}"))
+            if self._pause(self._ctx.backoff_s(attempt)):
+                return
+        raise DownloadFailed(f"page {page.index}: {reason}")
+
+    def _get(self, page: Page) -> bytes:
+        doc, cfg = self._plan.doc, self._ctx.cfg
+        response = self._ctx.http.get(page.url, doc.headers, cfg.timeout_s)
+        if response.status != 200:
+            raise HttpStatusError(f"HTTP {response.status}", response.status)
+        if not self._plan.validate(response.content):
+            raise InvalidPageError("invalid or truncated image data")
+        return response.content
+
+    def _is_cached(self, path: Path) -> bool:
+        try:
+            return path.is_file() and self._plan.validate(path.read_bytes())
+        except OSError:
+            return False
+
+    def _store(self, path: Path, data: bytes, page: Page) -> None:
+        if self._halted():
+            return
+        part = path.with_name(path.name + ".part")
+        try:
+            part.write_bytes(data)
+            if self._halted():
+                part.unlink(missing_ok=True)
+                return
+            os.replace(part, path)
+        except OSError as exc:
+            raise DownloadFailed(f"page {page.index}: cannot write {path.name}: {exc}") from exc
+        self._page_done(cached=False)
+
+    def _page_done(self, *, cached: bool) -> None:
+        with self._lock:
+            self._done += 1
+            total = len(self._plan.doc.pages)
+            self._ctx.emit(PageDone(self._ctx.job_id, self._done, total, cached))

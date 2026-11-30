@@ -225,3 +225,9 @@ __marimo__/
 # Download cache and output folders of the v1 scripts
 temp/
 result/
+
+# ScanDownloader runtime files (beside the exe, or the repo root when run from source)
+/ScanDownloader.exe
+/config.json
+/scandl.log*
+/providers/

@@ -1,0 +1,124 @@
+﻿from __future__ import annotations
+
+import dataclasses
+import threading
+from pathlib import Path
+
+import pytest
+from fakeserver import (
+    VALID_JPEG,
+    FakeProvider,
+    FakeServer,
+    Fault,
+    UrllibClient,
+    join_threads,
+)
+
+from scandl import jpeg
+from scandl.engine import DownloadCancelled, DownloadPlan, EngineContext, download_document
+from scandl.errors import DownloadFailed
+from scandl.naming import page_filename
+from scandl.types import Config, Document, EngineEvent, LogLine, PageDone
+
+
+def _doc(provider: FakeProvider, server: FakeServer, pages: int) -> Document:
+    return provider.resolve(f"{server.base}/doc/d/{pages}", UrllibClient())
+
+
+def _ctx(cfg: Config, events: list[EngineEvent], cancel: threading.Event | None = None) -> EngineContext:
+    return EngineContext(
+        cfg, UrllibClient(), cancel or threading.Event(), events.append, 7, backoff_s=lambda n: 0.0
+    )
+
+
+def _plan(doc: Document, cfg: Config) -> DownloadPlan:
+    return DownloadPlan(doc, cfg.output_dir / "d_pages", jpeg.is_valid_jpeg)
+
+
+def test_downloads_all_pages_and_counts_done(provider, server, cfg) -> None:
+    doc, events = _doc(provider, server, 4), []
+    pages_dir = download_document(_plan(doc, cfg), _ctx(cfg, events))
+    assert sorted(p.name for p in pages_dir.iterdir()) == [page_filename(p) for p in doc.pages]
+    done = [e for e in events if isinstance(e, PageDone)]
+    assert sorted(e.done for e in done) == [1, 2, 3, 4]
+    assert not any(e.cached for e in done)
+    assert not list(pages_dir.glob("*.part"))
+
+
+@pytest.mark.parametrize("fault", [Fault(first_status=403), Fault(truncate_first=True)])
+def test_retry_recovers_from_bad_first_response(provider, server, cfg, fault) -> None:
+    server.faults["/d/p2"] = fault
+    doc, events = _doc(provider, server, 3), []
+    pages_dir = download_document(_plan(doc, cfg), _ctx(cfg, events))
+    assert (pages_dir / "p002.jpg").read_bytes() == VALID_JPEG
+    assert server.count("/d/p2") == 2
+    assert any(isinstance(e, LogLine) and "page 2" in e.text for e in events)
+
+
+def test_resume_skips_valid_pages_and_fetches_the_rest(provider, server, cfg) -> None:
+    doc, events = _doc(provider, server, 4), []
+    pages_dir = cfg.output_dir / "d_pages"
+    pages_dir.mkdir(parents=True)
+    for page in doc.pages[:2]:
+        (pages_dir / page_filename(page)).write_bytes(VALID_JPEG)
+    download_document(_plan(doc, cfg), _ctx(cfg, events))
+    assert sorted(r for r in server.requests if r.startswith("/d/")) == ["/d/p3", "/d/p4"]
+    done = [e for e in events if isinstance(e, PageDone)]
+    assert sum(e.cached for e in done) == 2
+    assert max(e.done for e in done) == 4
+
+
+def test_corrupt_existing_page_is_redownloaded(provider, server, cfg) -> None:
+    doc, events = _doc(provider, server, 2), []
+    pages_dir = cfg.output_dir / "d_pages"
+    pages_dir.mkdir(parents=True)
+    (pages_dir / "p001.jpg").write_bytes(b"junk")
+    (pages_dir / "p002.jpg.part").write_bytes(b"stale")
+    download_document(_plan(doc, cfg), _ctx(cfg, events))
+    assert (pages_dir / "p001.jpg").read_bytes() == VALID_JPEG
+    assert server.count("/d/p1") == 1
+    assert not list(pages_dir.glob("*.part"))
+
+
+def test_resume_disabled_refetches_valid_pages(provider, server, cfg) -> None:
+    cfg = dataclasses.replace(cfg, resume=False)
+    doc = _doc(provider, server, 2)
+    pages_dir = cfg.output_dir / "d_pages"
+    pages_dir.mkdir(parents=True)
+    (pages_dir / "p001.jpg").write_bytes(VALID_JPEG)
+    download_document(_plan(doc, cfg), _ctx(cfg, []))
+    assert server.count("/d/p1") == 1
+
+
+def test_page_that_always_fails_raises_and_keeps_other_pages(provider, server, cfg) -> None:
+    cfg = dataclasses.replace(cfg, page_workers=1)
+    server.faults["/d/p3"] = Fault(always_status=404)
+    doc = _doc(provider, server, 3)
+    with pytest.raises(DownloadFailed, match="page 3.*404"):
+        download_document(_plan(doc, cfg), _ctx(cfg, []))
+    assert server.count("/d/p3") == cfg.retries + 1
+    pages_dir = cfg.output_dir / "d_pages"
+    assert sorted(p.name for p in pages_dir.iterdir()) == ["p001.jpg", "p002.jpg"]
+
+
+def test_cancel_with_blocked_page_returns_fast_and_writes_nothing(provider, server, cfg) -> None:
+    server.faults["/d/p1"] = Fault(block=True)
+    doc, cancel, outcome = _doc(provider, server, 1), threading.Event(), []
+
+    def work() -> None:
+        try:
+            download_document(_plan(doc, cfg), _ctx(cfg, [], cancel))
+        except DownloadCancelled as exc:
+            outcome.append(exc)
+
+    caller = threading.Thread(target=work, name="engine-caller")
+    caller.start()
+    assert server.wait_blocked(1)
+    cancel.set()
+    caller.join(3)
+    assert not caller.is_alive()
+    assert len(outcome) == 1
+    server.release.set()
+    assert join_threads("scandl-page") == []
+    pages_dir = cfg.output_dir / "d_pages"
+    assert list(pages_dir.iterdir()) == []

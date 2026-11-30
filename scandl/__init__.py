@@ -1,0 +1,1 @@
+"""ScanDownloader core package."""
