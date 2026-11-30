@@ -231,3 +231,4 @@ result/
 /config.json
 /scandl.log*
 /providers/
+/cookies.json

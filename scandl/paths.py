@@ -17,3 +17,7 @@ def config_path() -> Path:
 
 def providers_dir() -> Path:
     return app_dir() / "providers"
+
+
+def cookies_path() -> Path:
+    return app_dir() / "cookies.json"

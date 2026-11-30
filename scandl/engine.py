@@ -17,6 +17,11 @@ from scandl.types import Config, Document, EngineEvent, HttpClient, LogLine, Pag
 _POLL_S = 0.1
 _WAIT_SLICE_S = 0.2
 _RETRYABLE = (NetworkError, HttpStatusError, InvalidPageError)
+# A blocked client stays blocked; hammering on only extends the block.
+BLOCKED_RETRIES = 2
+COOKIE_HINT = (
+    '(网站拒绝访问, 可能被 Cloudflare 拦截: 请在浏览器打开该网站并通过验证, 然后点"导入浏览器 Cookie"重新导入)'
+)
 
 
 class DownloadCancelled(Exception):
@@ -105,6 +110,8 @@ class _PageDownload:
             return
         retries = self._ctx.cfg.retries
         reason = "no attempt made"
+        blocked = 0
+        last_blocked = False
         for attempt in range(1, retries + 2):
             if self._halted():
                 return
@@ -112,9 +119,13 @@ class _PageDownload:
                 data = self._get(page)
             except _RETRYABLE as exc:
                 reason = exc.message
+                last_blocked = isinstance(exc, HttpStatusError) and exc.blocked
+                blocked += last_blocked
             else:
                 self._store(path, data, page)
                 return
+            if blocked > BLOCKED_RETRIES or (last_blocked and attempt > retries):
+                raise DownloadFailed(f"page {page.index}: {reason} {COOKIE_HINT}")
             if attempt > retries:
                 break
             self._ctx.emit(LogLine("warning", f"page {page.index}: {reason}; retry {attempt}/{retries}"))

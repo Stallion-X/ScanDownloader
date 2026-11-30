@@ -35,6 +35,11 @@ class HttpStatusError(ScanDlError):
         super().__init__(message, "http_status")
         self.status = status
 
+    @property
+    def blocked(self) -> bool:
+        """The site refused this client (Cloudflare block or rate limit); retrying rarely helps."""
+        return self.status in (403, 429)
+
 
 class InvalidPageError(ScanDlError):
     def __init__(self, message: str) -> None:
@@ -49,6 +54,11 @@ class PackageError(ScanDlError):
 class PluginLoadError(ScanDlError):
     def __init__(self, message: str) -> None:
         super().__init__(message, "plugin_load")
+
+
+class CookieImportError(ScanDlError):
+    def __init__(self, message: str) -> None:
+        super().__init__(message, "cookie_import")
 
 
 class DownloadFailed(ScanDlError):

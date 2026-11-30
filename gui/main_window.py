@@ -12,6 +12,7 @@ from pathlib import Path
 from tkinter import ttk
 from typing import assert_never
 
+from gui.cookie_dialog import CookieDialog
 from gui.event_pump import EventPump
 from gui.log_pane import LogPane
 from gui.queue_view import QueueView
@@ -20,7 +21,7 @@ from gui.styles import apply_style
 from scandl.errors import ScanDlError
 from scandl.types import (
     Cancelled, Config, EngineEvent, Failed, Finished, Job, LogLine, Packaging, PageDone,
-    Queued, Resolved, Runner,
+    Queued, Resolved, Runner, SessionApi,
 )
 
 _log = logging.getLogger("scandl.gui")
@@ -34,6 +35,7 @@ class GuiDeps:
     initial: Config
     save_config: Callable[[Config], object]
     startup_lines: Sequence[str]
+    sessions: SessionApi
 
 
 def parse_urls(text: str) -> list[str]:
@@ -109,10 +111,20 @@ class MainWindow:
         self.log.grid(row=0, column=0, sticky="nsew")
         buttons = ttk.Frame(bottom)
         buttons.grid(row=1, column=0, sticky="e", pady=(PAD, 0))
-        ttk.Button(buttons, text="清空日志", command=self.log.clear).grid(row=0, column=0)
+        self.hosts_label = ttk.Label(buttons, style="Hint.TLabel")
+        self.hosts_label.grid(row=0, column=0, padx=(0, PAD))
+        self.cookie_btn = ttk.Button(buttons, text="导入浏览器 Cookie...",
+                                     command=self.open_cookie_dialog)
+        self.cookie_btn.grid(row=0, column=1, padx=(0, PAD))
+        ttk.Button(buttons, text="清空日志", command=self.log.clear).grid(row=0, column=2)
         self.open_btn = ttk.Button(buttons, text="打开输出文件夹", command=self.open_output)
-        self.open_btn.grid(row=0, column=1, padx=(PAD, 0))
+        self.open_btn.grid(row=0, column=3, padx=(PAD, 0))
+        self._refresh_hosts()
         return bottom
+
+    def _refresh_hosts(self) -> None:
+        hosts = self._deps.sessions.hosts()
+        self.hosts_label.configure(text=f"已导入: {', '.join(hosts)}" if hosts else "未导入")
 
     def _fit_window(self) -> None:
         self.root.update_idletasks()
@@ -183,6 +195,14 @@ class MainWindow:
         self.cancel_btn.configure(state="disabled")
         self.queue.mark_cancelling()
         self.log_line("warning", "取消中...")
+
+    def open_cookie_dialog(self) -> CookieDialog:
+        """Usable while a run is active: an import applies from the next request on."""
+        return CookieDialog(self.root, self._deps.sessions, self._on_cookies_imported)
+
+    def _on_cookies_imported(self, status: str) -> None:
+        self.log_line("info", status)
+        self._refresh_hosts()
 
     def open_output(self) -> None:
         cfg = self._lenient_config()

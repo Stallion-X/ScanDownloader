@@ -9,9 +9,12 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from pathlib import Path
+from typing import assert_never
 
 from scandl import naming
 from scandl.engine import (
+    BLOCKED_RETRIES,
+    COOKIE_HINT,
     DownloadCancelled,
     DownloadPlan,
     EngineContext,
@@ -167,15 +170,25 @@ class _JobRunner:
             try:
                 return provider.resolve(self._job.url, client)
             except (NetworkError, HttpStatusError) as exc:
-                if attempt > extra:
-                    raise self._with_proxy(exc) from exc
+                limit = BLOCKED_RETRIES if isinstance(exc, HttpStatusError) and exc.blocked else extra
+                if attempt > min(limit, extra):
+                    raise self._explain(exc) from exc
                 run.emit(LogLine("warning", f"resolve: {exc.message}; retry {attempt}/{extra}"))
                 if run.cancel.wait(self._deps.backoff_s(attempt)):
                     raise DownloadCancelled from exc
         raise AssertionError("unreachable: resolve loop always returns or raises")
 
-    def _with_proxy(self, exc: NetworkError | HttpStatusError) -> NetworkError | HttpStatusError:
+    def _explain(self, exc: NetworkError | HttpStatusError) -> NetworkError | HttpStatusError:
+        """Add what the user can do: the proxy that failed, or re-importing a blocked site's cookies."""
         proxy = self._run.cfg.proxy
-        if isinstance(exc, NetworkError) and proxy.mode is ProxyMode.CUSTOM:
-            return NetworkError(f"{exc.message} (proxy: {proxy_host_port(proxy.url)})")
-        return exc
+        match exc:
+            case NetworkError():
+                if proxy.mode is ProxyMode.CUSTOM:
+                    return NetworkError(f"{exc.message} (proxy: {proxy_host_port(proxy.url)})")
+                return exc
+            case HttpStatusError():
+                if exc.blocked:
+                    return HttpStatusError(f"{exc.message} {COOKIE_HINT}", exc.status)
+                return exc
+            case _:
+                assert_never(exc)

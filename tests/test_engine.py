@@ -15,7 +15,7 @@ from fakeserver import (
 )
 
 from scandl import jpeg
-from scandl.engine import DownloadCancelled, DownloadPlan, EngineContext, download_document
+from scandl.engine import BLOCKED_RETRIES, DownloadCancelled, DownloadPlan, EngineContext, download_document
 from scandl.errors import DownloadFailed
 from scandl.naming import page_filename
 from scandl.types import Config, Document, EngineEvent, LogLine, PageDone
@@ -99,6 +99,16 @@ def test_page_that_always_fails_raises_and_keeps_other_pages(provider, server, c
     assert server.count("/d/p3") == cfg.retries + 1
     pages_dir = cfg.output_dir / "d_pages"
     assert sorted(p.name for p in pages_dir.iterdir()) == ["p001.jpg", "p002.jpg"]
+
+
+@pytest.mark.parametrize(("retries", "attempts"), [(12, BLOCKED_RETRIES + 1), (0, 1)])
+def test_blocked_page_stops_early_with_cookie_hint(provider, server, cfg, retries, attempts) -> None:
+    cfg = dataclasses.replace(cfg, page_workers=1, retries=retries)
+    server.faults["/d/p2"] = Fault(always_status=403)
+    doc = _doc(provider, server, 2)
+    with pytest.raises(DownloadFailed, match="page 2.*403.*导入浏览器 Cookie"):
+        download_document(_plan(doc, cfg), _ctx(cfg, []))
+    assert server.count("/d/p2") == attempts
 
 
 def test_cancel_with_blocked_page_returns_fast_and_writes_nothing(provider, server, cfg) -> None:

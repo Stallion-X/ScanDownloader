@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+import gc
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -18,6 +19,13 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         if "live" in item.keywords:
             item.add_marker(skip)
+
+
+@pytest.fixture(autouse=True)
+def _collect_garbage_on_main_thread() -> None:
+    """Tk objects left by a GUI test must be freed on the main thread. Without this, a later
+    test's worker thread can trigger the collection, Tk raises there and kills that thread."""
+    gc.collect()
 
 
 @pytest.fixture

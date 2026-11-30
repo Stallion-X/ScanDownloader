@@ -12,7 +12,7 @@ from fakeserver import (
     join_threads,
 )
 
-from scandl.errors import NetworkError, UnsupportedUrl
+from scandl.errors import HttpStatusError, NetworkError, UnsupportedUrl
 from scandl.provider_api import Provider
 from scandl.runner import QueueRunner, RunnerDeps
 from scandl.types import (
@@ -111,6 +111,29 @@ def test_dead_proxy_fails_with_capped_attempts_and_names_proxy(provider, server,
     assert "127.0.0.1:1" in failed.message
     assert "secret" not in failed.message
     assert dead.calls == 4
+
+
+@pytest.mark.parametrize(
+    ("status", "hinted", "attempts"), [(403, True, 3), (429, True, 3), (503, False, 4), (404, False, 4)]
+)
+def test_blocked_resolve_stops_early_and_tells_user_to_reimport(
+    server, cfg, packager, status, hinted, attempts
+) -> None:
+    calls: list[str] = []
+
+    class Blocked(FakeProvider):
+        def resolve(self, url: str, http: HttpClient) -> Document:
+            calls.append(url)
+            raise HttpStatusError(f"manifest: HTTP {status}", status)
+
+    cfg = dataclasses.replace(cfg, retries=12)
+    runner = _make(Blocked(server.base), packager, server.base)
+    runner.start([Job(1, f"{server.base}/doc/d/1", None)], cfg)
+    failed = _terminals(_until_terminals(runner, 1))[0]
+    assert isinstance(failed, Failed) and failed.kind == "http_status"
+    assert failed.message.startswith(f"manifest: HTTP {status}")
+    assert ("导入浏览器 Cookie" in failed.message) is hinted
+    assert len(calls) == attempts
 
 
 def test_document_without_pages_fails_instead_of_packaging(provider, server, cfg, packager) -> None:

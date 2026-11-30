@@ -33,6 +33,7 @@ PROVIDER = Dummy()
 def dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(app, "config_path", lambda: tmp_path / "config.json")
     monkeypatch.setattr(app, "providers_dir", lambda: tmp_path / "providers")
+    monkeypatch.setattr(app, "cookies_path", lambda: tmp_path / "cookies.json")
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     return tmp_path
 

@@ -144,7 +144,7 @@ def load(path: Path) -> ParsedConfig:
     return parse_config(raw)
 
 
-def _write_atomic(text: str, path: Path) -> None:
+def write_atomic(text: str, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".tmp")
     try:
@@ -170,13 +170,13 @@ def save(config: Config, path: Path) -> Path:
     """
     text = json.dumps(to_raw(config), indent=2, ensure_ascii=False)
     try:
-        _write_atomic(text, path)
+        write_atomic(text, path)
         return path
     except OSError:
         pass
     alt = fallback_path()
     try:
-        _write_atomic(text, alt)
+        write_atomic(text, alt)
     except OSError as exc:
         raise ConfigError(f"cannot save config to {path} or {alt}: {exc}") from exc
     return alt

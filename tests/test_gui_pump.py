@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from gui.main_window import GuiDeps, MainWindow
+from scandl.errors import CookieImportError
 from scandl.types import (
     Cancelled, Config, EngineEvent, Failed, Finished, Job, LogLine, Packaging, PageDone,
     Queued, Resolved,
@@ -32,12 +33,29 @@ class FakeRunner:
         return self.q
 
 
+class FakeSessions:
+    """Accepts text containing 'curl'; anything else is rejected like the real parser."""
+
+    def __init__(self) -> None:
+        self.imported: list[str] = []
+
+    def import_curl(self, text: str) -> str:
+        if "curl" not in text:
+            raise CookieImportError("没有找到 curl 命令")
+        self.imported.append(text)
+        return "已导入 gallica.bnf.fr 的 Cookie (2 项)"
+
+    def hosts(self) -> tuple[str, ...]:
+        return ("gallica.bnf.fr",) if self.imported else ()
+
+
 class Rig:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.runner = FakeRunner()
+        self.sessions = FakeSessions()
         self.saved: list[Config] = []
-        deps = GuiDeps(self.runner, Config(), self.saved.append, ["startup note"])
+        deps = GuiDeps(self.runner, Config(), self.saved.append, ["startup note"], self.sessions)
         self.win = MainWindow(root, deps)
         self.win.pump.interval_ms = 1
         self.win.pump.start()
@@ -179,6 +197,42 @@ def test_handler_error_does_not_kill_pump(rig: Rig, monkeypatch: pytest.MonkeyPa
     log = rig.win.log.contents()
     assert "handler bug" in log
     assert "still alive" in log
+
+
+SECRET_CURL = "curl 'https://gallica.bnf.fr/x' -b 'cf_clearance=SECRET123'"
+
+
+def test_cookie_import_during_run_closes_dialog_and_logs_status(rig: Rig) -> None:
+    assert rig.win.hosts_label.cget("text") == "未导入"
+    rig.run_jobs("u1")
+    assert rig.win.cookie_btn.instate(["!disabled"])
+    dialog = rig.win.open_cookie_dialog()
+    rig.root.update()
+    assert rig.root.grab_current() is dialog
+    dialog.text.insert("1.0", SECRET_CURL)
+    dialog.import_btn.invoke()
+    rig.root.update()
+    assert rig.sessions.imported == [SECRET_CURL]
+    assert not dialog.winfo_exists()
+    assert rig.root.grab_current() is None
+    log = rig.win.log.contents()
+    assert "已导入 gallica.bnf.fr 的 Cookie" in log and "SECRET123" not in log
+    assert rig.win.hosts_label.cget("text") == "已导入: gallica.bnf.fr"
+
+
+def test_cookie_import_error_shows_inline_and_stays_open(rig: Rig) -> None:
+    dialog = rig.win.open_cookie_dialog()
+    dialog.text.insert("1.0", "not a command")
+    dialog.import_btn.invoke()
+    rig.root.update()
+    assert dialog.winfo_exists()
+    assert dialog.error_msg.cget("text") == "没有找到 curl 命令"
+    assert rig.root.grab_current() is dialog
+    assert rig.win.hosts_label.cget("text") == "未导入"
+    dialog.tk.call(dialog.protocol("WM_DELETE_WINDOW"))  # the title-bar close button
+    rig.root.update()
+    assert not dialog.winfo_exists()
+    assert rig.sessions.imported == []
 
 
 def test_close_saves_cancels_and_destroys(rig: Rig) -> None:

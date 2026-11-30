@@ -1,4 +1,4 @@
-"""HTTP transport: curl_cffi with Chrome TLS impersonation, proxy mapping, typed errors."""
+"""HTTP transport: curl_cffi with Chrome TLS impersonation, proxy mapping, per-site sessions, typed errors."""
 
 from __future__ import annotations
 
@@ -6,15 +6,18 @@ import logging
 import urllib.request
 from collections.abc import Mapping
 from dataclasses import dataclass
+from urllib.parse import urljoin, urlparse
 
 from curl_cffi import requests
 from curl_cffi.requests import exceptions as cc
 
 from scandl.errors import NetworkError
-from scandl.types import HttpClient, HttpResponse, ProxyMode, ProxySetting, proxy_host_port
+from scandl.types import HttpClient, HttpResponse, ProxyMode, ProxySetting, SessionSource, SiteSession, proxy_host_port
 
 _log = logging.getLogger("scandl.http")
 _CONNECT_TIMEOUT_S = 15
+_MAX_REDIRECTS = 5
+_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 
 
 def proxies_for(proxy: ProxySetting) -> dict[str, str]:
@@ -32,10 +35,23 @@ def proxies_for(proxy: ProxySetting) -> dict[str, str]:
             return chosen
 
 
+def _hop_headers(caller: Mapping[str, str], session: SiteSession | None) -> dict[str, str]:
+    """Caller headers, plus the browser identity and cookies of this hop's own session."""
+    if session is None:
+        return dict(caller)
+    identity = dict(session.headers)
+    if session.cookies:
+        identity["cookie"] = "; ".join(f"{k}={v}" for k, v in session.cookies.items())
+    overridden = {name.lower() for name in identity}
+    kept = {name: value for name, value in caller.items() if name.lower() not in overridden}
+    return {**kept, **identity}
+
+
 @dataclass(frozen=True, slots=True)
 class CurlHttpClient:
     proxies: Mapping[str, str]
     default_timeout_s: float
+    sessions: SessionSource | None = None
 
     def get(
         self,
@@ -44,18 +60,35 @@ class CurlHttpClient:
         timeout_s: float | None = None,
     ) -> HttpResponse:
         read_s = timeout_s if timeout_s else self.default_timeout_s
+        caller = dict(headers) if headers else {}
+        hop_url = url
+        # Redirects are followed here, not by libcurl, so each hop gets the session of its own host.
+        for _ in range(_MAX_REDIRECTS + 1):
+            session = self.sessions.lookup(hop_url) if self.sessions else None
+            resp = self._fetch(hop_url, _hop_headers(caller, session), read_s)
+            set_cookies = resp.headers.get_list("set-cookie")
+            if session is not None and self.sessions is not None and set_cookies:
+                self.sessions.refresh(session.host, set_cookies)
+            location = resp.headers.get("location") if resp.status_code in _REDIRECT_STATUSES else None
+            if not location:
+                return HttpResponse(status=resp.status_code, content=resp.content)
+            hop_url = urljoin(hop_url, location)
+        host = urlparse(url).hostname or "?"
+        raise NetworkError(f"too many redirects (more than {_MAX_REDIRECTS}) starting at {host}")
+
+    def _fetch(self, url: str, headers: Mapping[str, str], read_s: float) -> requests.Response:
         try:
-            # A fresh session per call: one libcurl handle is never shared across threads.
+            # A fresh session per call: one libcurl handle is never shared across threads,
+            # and no cookie jar carries one site's cookies into another hop.
             # trust_env=False stops libcurl from reading http_proxy/https_proxy variables.
             with requests.Session(trust_env=False, impersonate="chrome") as session:
-                resp = session.get(
+                return session.get(
                     url,
-                    headers=dict(headers) if headers else None,
+                    headers=dict(headers) or None,
                     timeout=(_CONNECT_TIMEOUT_S, read_s),
                     proxies=dict(self.proxies) or None,
-                    allow_redirects=True,
+                    allow_redirects=False,
                 )
-            return HttpResponse(status=resp.status_code, content=resp.content)
         except cc.RequestException as exc:
             raise self._translate(exc) from exc
 
@@ -77,5 +110,6 @@ class CurlHttpClient:
         return NetworkError(f"network error: {detail}")
 
 
-def make_client(proxy: ProxySetting, timeout_s: int) -> HttpClient:
-    return CurlHttpClient(proxies=proxies_for(proxy), default_timeout_s=timeout_s)
+def make_client(proxy: ProxySetting, timeout_s: int, sessions: SessionSource | None = None) -> HttpClient:
+    """`sessions` is read on every request, so a re-import takes effect at the next request."""
+    return CurlHttpClient(proxies=proxies_for(proxy), default_timeout_s=timeout_s, sessions=sessions)

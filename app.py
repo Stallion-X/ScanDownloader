@@ -16,12 +16,13 @@ from scandl import config
 from scandl.errors import ConfigError, PluginLoadError
 from scandl.http import make_client
 from scandl.packager import package
-from scandl.paths import app_dir, config_path, providers_dir
+from scandl.paths import app_dir, config_path, cookies_path, providers_dir
 from scandl.plugin_loader import load_plugins
 from scandl.provider import ProviderRegistry
 from scandl.providers import gallica
 from scandl.runner import QueueRunner, RunnerDeps
-from scandl.types import Config
+from scandl.sessions import SessionStore
+from scandl.types import Config, HttpClient, ProxySetting
 
 _log = logging.getLogger("scandl.app")
 _LOG_NAME = "scandl.log"
@@ -95,11 +96,16 @@ def _log_tk_exception(
 def build_app() -> tuple[tk.Tk, MainWindow]:
     parsed = _load_config()
     registry, notes = _build_registry()
-    runner = QueueRunner(RunnerDeps(registry.find, make_client, package))
-    startup = [f"配置: {warning}" for warning in parsed.warnings] + notes
+    store = SessionStore(cookies_path())
+
+    def client_for(proxy: ProxySetting, timeout_s: int) -> HttpClient:
+        return make_client(proxy, timeout_s, store)
+
+    runner = QueueRunner(RunnerDeps(registry.find, client_for, package))
+    startup = [f"配置: {warning}" for warning in parsed.warnings] + notes + list(store.warnings)
     root = tk.Tk()
     root.report_callback_exception = _log_tk_exception
-    window = MainWindow(root, GuiDeps(runner, parsed.config, _save_config, startup))
+    window = MainWindow(root, GuiDeps(runner, parsed.config, _save_config, startup, store))
     window.log_line("info", f"支持的站点: {', '.join(registry.names())}")
     _log.info("started in %s; providers: %s", app_dir(), ", ".join(registry.names()))
     return root, window

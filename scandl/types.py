@@ -40,6 +40,18 @@ class HttpResponse:
     content: bytes
 
 
+@dataclass(frozen=True, slots=True)
+class SiteSession:
+    """Browser identity for one site, imported from a 'Copy as cURL': cookies plus identity headers.
+
+    Both mappings hold secrets, so they never appear in repr and are never logged.
+    """
+
+    host: str
+    cookies: Mapping[str, str] = field(repr=False)
+    headers: Mapping[str, str] = field(repr=False)
+
+
 class HttpClient(Protocol):
     def get(
         self,
@@ -176,3 +188,30 @@ class Runner(Protocol):
     def cancel(self) -> None: ...
 
     def events(self) -> queue.Queue[EngineEvent]: ...
+
+
+class SessionSource(Protocol):
+    """Live per-site sessions: read on every request, refreshed from the site's Set-Cookie headers."""
+
+    def lookup(self, url: str) -> SiteSession | None:
+        """The session for the URL's host (or a parent domain of it), else None."""
+        ...
+
+    def refresh(self, host: str, set_cookies: Sequence[str]) -> None:
+        """Apply raw Set-Cookie header values that `host` sent back."""
+        ...
+
+
+class SessionApi(Protocol):
+    """What the GUI needs from the cookie store."""
+
+    def import_curl(self, text: str) -> str:
+        """Parse pasted 'Copy as cURL (bash)' text, store it, return a one-line status.
+
+        Raises CookieImportError (message shown to the user) when the text is unusable.
+        """
+        ...
+
+    def hosts(self) -> tuple[str, ...]:
+        """Sites that currently have an imported session."""
+        ...
