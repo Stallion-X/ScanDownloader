@@ -1,0 +1,18 @@
+#下载缓存路径
+temppath: ./temp/
+#旧版本下载失败手动调整图片合并文件名编号的偏移量
+offset: 0
+#图片最小宽度
+min_width: 0
+#图片最小高度
+min_height: 0
+#图片最大宽度
+max_width: 4864
+#图片最大高度
+max_height: 6144
+#最终成品图片存放路径
+dst_dir: ./result/
+#代理
+switch_proxies: on
+http_proxies: http://127.0.0.1:10809
+https_proxies: http://127.0.0.1:10809

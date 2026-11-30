@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Download cache and output folders of the v1 scripts
+temp/
+result/
