@@ -14,7 +14,7 @@
 
 ## 使用
 
-1. 按下文"从源码运行和构建"打包出 `ScanDownloader.exe`。它是单个文件,运行时不需要安装 Python。
+1. 从 [Releases](https://github.com/Stallion-X/ScanDownloader/releases/latest) 下载 `ScanDownloader.exe`。它是单个文件,不需要安装 Python;也可以按下文"从源码运行和构建"自己打包。exe 没有数字签名,第一次运行时 Windows SmartScreen 可能会拦,点"更多信息"→"仍要运行"即可。
 2. 双击运行,在"下载链接"里每行粘贴一个链接,比如 `https://gallica.bnf.fr/ark:/12148/btv1b108641762/f1.item`。
 3. 按需修改设置,点"开始"。
 4. 设置在关闭窗口时保存到 exe 旁边的 `config.json`,日志写在 `scandl.log`。
