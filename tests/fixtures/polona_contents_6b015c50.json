@@ -1,0 +1,170 @@
+{
+ "shared": true,
+ "copyrightProtected": false,
+ "collective": {
+  "containsMainContent": false,
+  "mainContentMimetype": null,
+  "content": null
+ },
+ "pages": [
+  {
+   "containsMainContent": true,
+   "mainContentMimetype": "image/tiff",
+   "name": "default",
+   "isDefault": true,
+   "content": [
+    {
+     "id": "1de21afb-79df-40ab-a127-58ed0ef755cb",
+     "digitalObjectId": "6b015c50-60df-45d0-9249-bfd53b0f5c53",
+     "fileName": "BN_RPS_14_664_IV_0002.tif",
+     "weight": "70.41 MB",
+     "fileUrl": "/download/digital-content/f53f9bfb-e4e7-47e9-9d5a-1fba3a480348",
+     "fileStorageId": "f53f9bfb-e4e7-47e9-9d5a-1fba3a480348",
+     "objectType": "IIIF",
+     "mimeType": "image/tiff",
+     "placeholderThumbnail": "/download/digital-content/3e923892-2eec-4fc4-b8f7-0d5565872a78",
+     "role": "DIGITAL_CONTENT_PAGINATED",
+     "publicSharingPriority": false,
+     "alternativeStreams": [
+      {
+       "uuid": "ba55ddd2-1bd9-4496-95df-0b4c9716ce46",
+       "mimeType": "image/jpeg",
+       "fileStorageAddress": "/download/digital-content/5574c8a7-2844-4c2e-b14f-80332bea38f0",
+       "streamRole": "THUMBNAIL_LARGE"
+      },
+      {
+       "uuid": "ffd2c34c-6a3b-49e6-bc3a-840073391e7f",
+       "mimeType": "image/jpeg",
+       "fileStorageAddress": "/download/digital-content/3e923892-2eec-4fc4-b8f7-0d5565872a78",
+       "streamRole": "THUMBNAIL_SMALL"
+      },
+      {
+       "uuid": "bf0a6f11-4602-4eb0-9079-d50fc0177288",
+       "mimeType": "image/tiff",
+       "fileStorageAddress": "/download/digital-content/6a4e152c-b32c-46b7-9e39-cc411ef4e199",
+       "streamRole": "PYRAMIDAL_TIFF"
+      },
+      {
+       "uuid": "32039c5b-f7c8-41ff-a995-2bb51207eca6",
+       "mimeType": "image/jpeg",
+       "fileStorageAddress": "/download/digital-content/a163edc7-93f3-4bf7-9b42-8a4cf1dc74e4",
+       "streamRole": "THUMBNAIL_MEDIUM"
+      }
+     ],
+     "pageFunction": null,
+     "label": {
+      "pageNumber": "",
+      "description": ""
+     },
+     "iiifImageAPIManifest": "https://polona.pl/iiif/3/6a4e152c-b32c-46b7-9e39-cc411ef4e199/info.json",
+     "width": 4215,
+     "height": 5839,
+     "rotation": 0,
+     "alternativeContents": [],
+     "main": false
+    },
+    {
+     "id": "bfb68bcd-0696-45c4-8f2f-dfe93b54b92d",
+     "digitalObjectId": "6b015c50-60df-45d0-9249-bfd53b0f5c53",
+     "fileName": "BN_RPS_14_664_IV_0003.tif",
+     "weight": "68.55 MB",
+     "fileUrl": "/download/digital-content/2ac49267-a823-4926-94d9-1b094e39ff03",
+     "fileStorageId": "2ac49267-a823-4926-94d9-1b094e39ff03",
+     "objectType": "IIIF",
+     "mimeType": "image/tiff",
+     "placeholderThumbnail": "/download/digital-content/5b30091a-e92a-4988-ab93-0ec25bbdab52",
+     "role": "DIGITAL_CONTENT_PAGINATED",
+     "publicSharingPriority": false,
+     "alternativeStreams": [
+      {
+       "uuid": "130a1fff-3217-49ab-8ece-ac97a25cc2d6",
+       "mimeType": "image/tiff",
+       "fileStorageAddress": "/download/digital-content/038c0654-7e8a-453d-ac35-5b83f87e4a99",
+       "streamRole": "PYRAMIDAL_TIFF"
+      },
+      {
+       "uuid": "38c25536-5615-4e49-8671-a9e9a39ff0ba",
+       "mimeType": "image/jpeg",
+       "fileStorageAddress": "/download/digital-content/5b30091a-e92a-4988-ab93-0ec25bbdab52",
+       "streamRole": "THUMBNAIL_SMALL"
+      },
+      {
+       "uuid": "60884e7d-d1ad-4fd9-acd2-981e269b3702",
+       "mimeType": "image/jpeg",
+       "fileStorageAddress": "/download/digital-content/36bc4f6a-e112-4369-8bae-daa093e337c3",
+       "streamRole": "THUMBNAIL_MEDIUM"
+      },
+      {
+       "uuid": "cf08547e-7fc7-4cb9-ab63-e1fe901fb1bc",
+       "mimeType": "image/jpeg",
+       "fileStorageAddress": "/download/digital-content/2ef37602-7a8e-4651-937f-e7ec63746cfa",
+       "streamRole": "THUMBNAIL_LARGE"
+      }
+     ],
+     "pageFunction": null,
+     "label": {
+      "pageNumber": "",
+      "description": ""
+     },
+     "iiifImageAPIManifest": "https://polona.pl/iiif/3/038c0654-7e8a-453d-ac35-5b83f87e4a99/info.json",
+     "width": 4064,
+     "height": 5896,
+     "rotation": 0,
+     "alternativeContents": [],
+     "main": false
+    },
+    {
+     "id": "164915bf-47d0-4e95-bdca-a3b52000dcc1",
+     "digitalObjectId": "6b015c50-60df-45d0-9249-bfd53b0f5c53",
+     "fileName": "BN_RPS_14_664_IV_0004.tif",
+     "weight": "69.12 MB",
+     "fileUrl": "/download/digital-content/860c9cc9-c5e4-4f69-9ad1-234a98eae0f8",
+     "fileStorageId": "860c9cc9-c5e4-4f69-9ad1-234a98eae0f8",
+     "objectType": "IIIF",
+     "mimeType": "image/tiff",
+     "placeholderThumbnail": "/download/digital-content/213a338c-f62e-4a47-a8ec-8d4e1e061f1e",
+     "role": "DIGITAL_CONTENT_PAGINATED",
+     "publicSharingPriority": false,
+     "alternativeStreams": [
+      {
+       "uuid": "c32a1426-8726-483b-8096-7ce1a04a1675",
+       "mimeType": "image/jpeg",
+       "fileStorageAddress": "/download/digital-content/213a338c-f62e-4a47-a8ec-8d4e1e061f1e",
+       "streamRole": "THUMBNAIL_SMALL"
+      },
+      {
+       "uuid": "d23a9361-8b24-4856-98a5-4aedcc480a59",
+       "mimeType": "image/jpeg",
+       "fileStorageAddress": "/download/digital-content/89cd6856-70a9-4fb6-961a-7b17f53f7938",
+       "streamRole": "THUMBNAIL_MEDIUM"
+      },
+      {
+       "uuid": "dba08095-115c-4940-95d3-b140aecf3c01",
+       "mimeType": "image/jpeg",
+       "fileStorageAddress": "/download/digital-content/ba710256-1d14-4a23-ad49-e837ac18fe5f",
+       "streamRole": "THUMBNAIL_LARGE"
+      },
+      {
+       "uuid": "03778a0d-330b-4a3f-a7e3-7ed72a3939a9",
+       "mimeType": "image/tiff",
+       "fileStorageAddress": "/download/digital-content/602cecc7-b9ab-4eb5-9805-ef6aed7b3ebc",
+       "streamRole": "PYRAMIDAL_TIFF"
+      }
+     ],
+     "pageFunction": null,
+     "label": {
+      "pageNumber": "",
+      "description": "1r"
+     },
+     "iiifImageAPIManifest": "https://polona.pl/iiif/3/602cecc7-b9ab-4eb5-9805-ef6aed7b3ebc/info.json",
+     "width": 4107,
+     "height": 5882,
+     "rotation": 0,
+     "alternativeContents": [],
+     "main": true
+    }
+   ]
+  }
+ ],
+ "publisherInstanceId": null
+}

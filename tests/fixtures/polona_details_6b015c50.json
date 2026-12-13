@@ -1,0 +1,33 @@
+{
+ "license": {
+  "id": "c94dc431-97bc-418f-aa2d-57c7ebffda1f",
+  "baseName": "Zawartość chroniona - licencja ograniczona",
+  "downloadable": false,
+  "avatarUrl": null
+ },
+ "copyrightProtected": false,
+ "shared": true,
+ "identifications": [],
+ "virtualObjects": [],
+ "cover": null,
+ "metadata": {
+  "title": "Cztery preludia : na fortepian : op. 1 : (1955)",
+  "sequentialDesignation": null,
+  "creator": "Górecki, Henryk Mikołaj (1933-2010) Kompozytor",
+  "contributor": null,
+  "date": "1970-01-01",
+  "dateDescriptive": "[ok. 1970-ok. 1985]",
+  "rights": "Publikacja udostępniona za zgodą spadkobierców autora. Całość ani żadna z jej części nie może być przetwarzana ani wykorzystywana w celach komercyjnych",
+  "imprint": "[Polska], [ok. 1970-ok. 1985].",
+  "edition": null,
+  "publisher": null
+ },
+ "instance": {
+  "id": 10715,
+  "name": "Biblioteka Narodowa",
+  "avatarUrl": "/download/avatar/0cb910ad-e8de-4a81-90fd-ee1786f3818a"
+ },
+ "publisherInstanceId": null,
+ "terminalAccessMode": null,
+ "terminalReservationApplicable": false
+}

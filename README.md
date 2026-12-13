@@ -5,6 +5,7 @@
 ## 功能
 
 - **Gallica(法国国家图书馆)**:通过 IIIF 接口下载每页的全分辨率原图。
+- **Polona(波兰国家图书馆)**:`https://polona.pl/item/...` 或 `https://polona.pl/item-view/...`,通过 IIIF 下载每页原图。
 - **Schott Music 乐谱预览**:`https://www.schott-music.com/en/pdfpreview/index/view/id/...` 这类预览页。下载预览服务器生成的 XOD 文件,再直接转成 PDF:封面文字可选中,谱页是原始分辨率的扫描图,不重新渲染。
 - **并发**:单个文档的多页并发下载,也可以同时下载多个文档。
 - **断点续传**:已下好的页会跳过,中断后重新开始只补缺的页。
@@ -86,7 +87,7 @@ python -m pytest       # 跑测试
 | --- | --- |
 | `app.py` | 入口:日志、配置、插件加载,启动窗口 |
 | `scandl/` | 下载核心:配置、HTTP、下载引擎、任务队列、打包、插件加载 |
-| `scandl/providers/` | 内置网站:Gallica、Schott Music |
+| `scandl/providers/` | 内置网站:Gallica、Schott Music、Polona |
 | `gui/` | tkinter 界面 |
 | `tests/` | pytest 测试 |
 | `build.ps1` | PyInstaller 单文件打包脚本 |
