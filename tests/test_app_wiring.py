@@ -10,6 +10,8 @@ from scandl import config
 from scandl.errors import UnsupportedUrl
 from scandl.types import Config, OutputFormat
 
+BUILTINS = tuple(p.name for p in app.BUILTIN_PROVIDERS)
+
 PLUGIN = '''
 from scandl.provider_api import BaseProvider
 from scandl.types import Document, Page
@@ -44,7 +46,7 @@ def test_plugin_is_routed_and_broken_plugin_is_reported(dirs: Path) -> None:
     (plugins / "dummy.py").write_text(PLUGIN, encoding="utf-8")
     (plugins / "broken.py").write_text("def oops(:\n", encoding="utf-8")
     registry, notes = app._build_registry()
-    assert registry.names() == ("gallica", "dummy")
+    assert registry.names() == (*BUILTINS, "dummy")
     assert registry.find("dummy://x").name == "dummy"
     assert registry.find("https://gallica.bnf.fr/ark:/12148/btv1b108641762").name == "gallica"
     assert len(notes) == 1 and "broken.py" in notes[0]
@@ -57,14 +59,14 @@ def test_plugin_named_like_a_builtin_is_rejected(dirs: Path) -> None:
     plugins.mkdir()
     (plugins / "clash.py").write_text(PLUGIN.replace('"dummy"', '"gallica"', 1), encoding="utf-8")
     registry, notes = app._build_registry()
-    assert registry.names() == ("gallica",)
+    assert registry.names() == BUILTINS
     assert len(notes) == 1
 
 
 def test_unwritable_plugin_dir_does_not_stop_startup(dirs: Path) -> None:
     (dirs / "providers").write_text("a file, so the folder cannot be created", encoding="utf-8")
     registry, notes = app._build_registry()
-    assert registry.names() == ("gallica",)
+    assert registry.names() == BUILTINS
     assert len(notes) == 1
 
 

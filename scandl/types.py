@@ -62,6 +62,13 @@ class HttpClient(Protocol):
         """Raise NetworkError on connect/timeout/proxy failure; return non-200 as-is."""
         ...
 
+    def exchange(self, url: str, message: str, accept: Callable[[str], bool]) -> str:
+        """WebSocket: send `message` once connected, return the first received text `accept` takes.
+
+        No cookies or session headers are sent. Raise NetworkError on failure, close or timeout.
+        """
+        ...
+
 
 class OutputFormat(Enum):
     ZIP = "zip"

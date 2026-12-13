@@ -2,7 +2,7 @@
 .SYNOPSIS
     Builds ScanDownloader.exe (one file, no console window) next to this script.
 .PARAMETER Python
-    A Python with curl_cffi, pillow, img2pdf and pyinstaller installed.
+    A Python with curl_cffi, pillow, img2pdf, pymupdf (>=1.26,<2) and pyinstaller installed.
 #>
 param([string]$Python = "python")
 

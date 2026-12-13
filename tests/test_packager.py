@@ -134,3 +134,53 @@ def test_pdf_embeds_jpeg_losslessly(req_factory):
     assert len(re.findall(rb"/Type\s*/Page\b", data)) == 3
     assert not req_factory.pages_dir.exists()
     assert not list(out.parent.glob("*.part"))
+
+
+_XPS_NS = "http://schemas.microsoft.com/xps/2005/06"
+_XPS_FILES = {
+    "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    '<Default Extension="fdseq" ContentType="application/vnd.ms-package.xps-fixeddocumentsequence+xml"/>'
+    '<Default Extension="fdoc" ContentType="application/vnd.ms-package.xps-fixeddocument+xml"/>'
+    '<Default Extension="xaml" ContentType="application/vnd.ms-package.xps-fixedpage+xml"/></Types>',
+    "_rels/.rels": '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    '<Relationship Type="http://schemas.microsoft.com/xps/2005/06/fixedrepresentation" Target="/FixedDocumentSequence.fdseq" Id="R0"/></Relationships>',
+    "FixedDocumentSequence.fdseq": f'<FixedDocumentSequence xmlns="{_XPS_NS}"><DocumentReference Source="/Document/FixedDocument.fdoc"/></FixedDocumentSequence>',
+    "Document/FixedDocument.fdoc": f'<FixedDocument xmlns="{_XPS_NS}"><PageContent Source="/Pages/1.xaml"/><PageContent Source="/Pages/2.xaml"/></FixedDocument>',
+    "Pages/1.xaml": f'<FixedPage xmlns="{_XPS_NS}" Width="200" Height="300"><Path Data="M 10,10 L 190,10 L 190,290 Z" Fill="#FF000000"/></FixedPage>',
+    "Pages/2.xaml": f'<FixedPage xmlns="{_XPS_NS}" Width="200" Height="300"><Path Data="M 10,10 L 100,10 L 100,100 Z" Fill="#FF000000"/></FixedPage>',
+}
+
+
+@pytest.mark.parametrize("fmt", list(OutputFormat))
+def test_xod_document_always_becomes_a_vector_pdf(tmp_path: Path, fmt: OutputFormat) -> None:
+    pymupdf = pytest.importorskip("pymupdf")
+    page = Page(index=1, label="xod", url="https://x/doc.pdf.xod", ext="xod")
+    pages_dir = tmp_path / "doc_pages"
+    pages_dir.mkdir()
+    with zipfile.ZipFile(pages_dir / page_filename(page), "w") as archive:
+        for name, body in _XPS_FILES.items():
+            archive.writestr(name, body)
+    req = PackageRequest(Document("schott", "1", "t", "https://x", (page,)), pages_dir, tmp_path / "out", "doc", fmt, False)
+    result = package(req)
+    assert result == tmp_path / "out" / "doc.pdf"
+    with pymupdf.open(result) as pdf:
+        assert pdf.page_count == 2
+        assert len(pdf[0].get_drawings()) == 1
+    assert not pages_dir.exists()
+    assert not list((tmp_path / "out").glob("*.part"))
+
+
+def test_damaged_xod_is_a_package_error(tmp_path: Path) -> None:
+    pytest.importorskip("pymupdf")
+    page = Page(index=1, label="xod", url="https://x/doc.pdf.xod", ext="xod")
+    pages_dir = tmp_path / "doc_pages"
+    pages_dir.mkdir()
+    with zipfile.ZipFile(pages_dir / page_filename(page), "w") as archive:
+        for name, body in _XPS_FILES.items():
+            if name != "Pages/2.xaml":
+                archive.writestr(name, body)
+    req = PackageRequest(Document("schott", "1", "t", "https://x", (page,)), pages_dir, tmp_path / "out", "doc", OutputFormat.ZIP, True)
+    with pytest.raises(PackageError):
+        package(req)
+    assert not list((tmp_path / "out").glob("*"))

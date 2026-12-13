@@ -73,6 +73,24 @@ def _write_pdf(part: Path, sources: list[Path]) -> None:
         raise PackageError(f"PDF needs img2pdf to read every page, but conversion failed: {exc}") from exc
 
 
+def _write_xod_pdf(part: Path, sources: list[Path]) -> None:
+    """XOD is XPS underneath: convert each document to PDF (text and vectors stay vectors)."""
+    try:
+        import pymupdf
+    except ImportError as exc:
+        raise PackageError("converting XOD to PDF needs PyMuPDF, which is not available") from exc
+    pymupdf.TOOLS.mupdf_display_errors(False)
+    try:
+        with pymupdf.open() as merged:
+            for src in sources:
+                with pymupdf.open(src, filetype="xps") as xps:
+                    with pymupdf.open("pdf", xps.convert_to_pdf()) as converted:
+                        merged.insert_pdf(converted)
+            merged.save(part, garbage=4, deflate=True)
+    except (RuntimeError, ValueError, OSError, pymupdf.mupdf.FzErrorBase) as exc:
+        raise PackageError(f"cannot convert XOD to PDF: {exc}") from exc
+
+
 def _publish_file(
     final: Path, sources: list[Path], writer: Callable[[Path, list[Path]], None]
 ) -> None:
@@ -126,6 +144,12 @@ def package(req: PackageRequest) -> Path:
         req.output_dir.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         raise PackageError(f"cannot create {req.output_dir}: {exc}") from exc
+    if all(page.ext == "xod" for page in req.doc.pages):
+        # A viewer document, not page images: the only useful result is a PDF, whatever req.fmt says.
+        final = req.output_dir / f"{req.name}.pdf"
+        _publish_file(final, sources, _write_xod_pdf)
+        _drop_pages(req)
+        return final
     match req.fmt:
         case OutputFormat.FOLDER:
             return _package_folder(req)

@@ -25,10 +25,13 @@ ScanDownloader 插件说明 (Plugin guide)
    Page(index, label, url, ext="jpg")
    Document(provider, doc_id, title, source_url, pages, headers={})
    http.get(url, headers=None, timeout_s=None) 返回 HttpResponse(status, content)。
+   http.exchange(url, message, accept) 用于 WebSocket: 连接后发送 message,
+   返回第一条 accept(收到的文本) 为真的消息; 不会发送 Cookie。
 
 4. 分工
    下载、重试、断点续传、打包 (zip/文件夹/pdf) 全部由程序引擎完成。
    插件通常只需把页面解析成一组 Page 图片网址。
+   如果文档只有 ext="xod" 的页面 (Apryse 预览格式), 程序会把它转换成 PDF。
 
 5. 可导入的模块 (发布版 exe 中)
    额外已打包: html.parser, xml.etree.ElementTree, xml.dom.minidom, configparser,

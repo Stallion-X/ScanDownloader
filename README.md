@@ -5,6 +5,7 @@
 ## 功能
 
 - **Gallica(法国国家图书馆)**:通过 IIIF 接口下载每页的全分辨率原图。
+- **Schott Music 乐谱预览**:`https://www.schott-music.com/en/pdfpreview/index/view/id/...` 这类预览页。下载预览服务器生成的 XOD 文件,再直接转成 PDF:封面文字可选中,谱页是原始分辨率的扫描图,不重新渲染。
 - **并发**:单个文档的多页并发下载,也可以同时下载多个文档。
 - **断点续传**:已下好的页会跳过,中断后重新开始只补缺的页。
 - **校验**:每页检查是不是完整的 JPEG,不完整就自动重试;zip 打包后逐项校验。
@@ -21,7 +22,7 @@
 
 ## 网站拒绝访问时:导入浏览器 Cookie
 
-Gallica 现在会用 Cloudflare 拦截非浏览器的请求,表现为一直返回 403。这时:
+Gallica 和 Schott Music 会用 Cloudflare 拦截非浏览器的请求,表现为一直返回 403。这时:
 
 1. 用 Chrome 打开该网站,等验证通过、页面正常显示。
 2. 按 F12 打开开发者工具,切到"网络"面板,刷新页面。
@@ -33,6 +34,15 @@ Gallica 现在会用 Cloudflare 拦截非浏览器的请求,表现为一直返�
 - Cookie 保存在 exe 旁边的 `cookies.json`。它相当于你在该网站的登录凭据,不要发给别人。
 - Cookie 只通过 https 发给导入时的那个网站及其子域名。
 - 网站返回的新 Cookie 会自动更新进去;如果又被拦,最多重试 2 次就停下,并提示重新导入。重新导入后立即生效,正在进行的下载不用重开。
+
+## Schott Music 预览
+
+- 粘贴预览页链接即可,例如 `https://www.schott-music.com/en/pdfpreview/index/view/id/151882/`。语言前缀(`/en/`、`/de/` 等)不影响结果。
+- 需要先按上一节导入 `www.schott-music.com` 的 Cookie。
+- 结果总是一个 PDF,"输出格式"设置对它不起作用;勾选"保留页面文件夹"时,原始 `.xod` 也会留下。
+- 预览服务器要先把文档转换一次,第一次下载某份预览可能要多等十几秒。
+- 整份预览是一个文件(几 MB 到几十 MB),要在"超时(秒)"内下完;网速慢时把超时调大。
+- 这是出版社公开的预览版,通常带水印,请只用于个人翻阅。
 
 ## 插件
 
@@ -64,7 +74,7 @@ PROVIDER = Example()
 需要 Windows 和 Python 3.12。
 
 ```powershell
-python -m pip install "curl_cffi==0.17.0" pillow img2pdf pytest pyinstaller
+python -m pip install "curl_cffi==0.17.0" pillow img2pdf "pymupdf>=1.26,<2" pytest pyinstaller
 python app.py          # 直接运行
 python -m pytest       # 跑测试
 .\build.ps1            # 打包成 ScanDownloader.exe,输出在仓库根目录
@@ -75,7 +85,8 @@ python -m pytest       # 跑测试
 | 路径 | 内容 |
 | --- | --- |
 | `app.py` | 入口:日志、配置、插件加载,启动窗口 |
-| `scandl/` | 下载核心:配置、HTTP、下载引擎、任务队列、打包、插件加载、Gallica |
+| `scandl/` | 下载核心:配置、HTTP、下载引擎、任务队列、打包、插件加载 |
+| `scandl/providers/` | 内置网站:Gallica、Schott Music |
 | `gui/` | tkinter 界面 |
 | `tests/` | pytest 测试 |
 | `build.ps1` | PyInstaller 单文件打包脚本 |
@@ -93,4 +104,4 @@ python -m pytest       # 跑测试
 
 ## 许可
 
-[MIT](LICENSE)
+[AGPL-3.0](LICENSE)。XOD 转 PDF 用的是 [PyMuPDF](https://github.com/pymupdf/PyMuPDF),它以 AGPL-3.0 发布,打包进 exe 后整个程序随之采用 AGPL-3.0。

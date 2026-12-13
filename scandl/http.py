@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+import time
 import urllib.request
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlparse
 
 from curl_cffi import requests
+from curl_cffi.curl import CurlError
 from curl_cffi.requests import exceptions as cc
 
 from scandl.errors import NetworkError
@@ -92,7 +94,25 @@ class CurlHttpClient:
         except cc.RequestException as exc:
             raise self._translate(exc) from exc
 
-    def _translate(self, exc: cc.RequestException) -> NetworkError:
+    def exchange(self, url: str, message: str, accept: Callable[[str], bool]) -> str:
+        deadline = time.monotonic() + self.default_timeout_s
+        host = urlparse(url).hostname or "?"
+        try:
+            with requests.Session(trust_env=False, impersonate="chrome") as session:
+                ws = session.ws_connect(url, proxies=dict(self.proxies) or None, timeout=_CONNECT_TIMEOUT_S)
+                try:
+                    ws.send_str(message)
+                    while (left := deadline - time.monotonic()) > 0:
+                        reply = ws.recv_str(timeout=left)
+                        if accept(reply):
+                            return reply
+                finally:
+                    ws.close()
+        except (cc.RequestException, CurlError) as exc:
+            raise self._translate(exc) from exc
+        raise NetworkError(f"timeout: no answer from {host} within {self.default_timeout_s:.0f}s")
+
+    def _translate(self, exc: CurlError) -> NetworkError:
         proxy_url = self.proxies.get("https") or self.proxies.get("http")
         proxy = proxy_host_port(proxy_url) if proxy_url else None
         detail = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
