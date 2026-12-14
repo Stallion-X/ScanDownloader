@@ -131,19 +131,21 @@ class SettingsPanel(ttk.LabelFrame):
         self.original_check = ttk.Checkbutton(versions, text="原始文件(JP2)", variable=self._original)
         self.original_check.grid(row=0, column=1, padx=(PAD * 2, 0))
         hints = (
-            "无损 PNG: Gallica、Polona、archive.org。原始文件: archive.org",
+            "无损 PNG: Gallica、Polona、archive.org",
+            "原始文件: archive.org、Digital Commonwealth",
             "同时勾选时用原始文件;其他站点不受影响",
             "Polona 的 PNG 生成很慢(每页约 1.5 到 3 分钟),建议把超时调到 300 秒以上",
         )
         for row, text in enumerate(hints, start=6):
             ttk.Label(self, text=text, foreground="#666666").grid(row=row, column=1, columnspan=3, sticky="w")
-        self._row_label("文件名模板", 9)
+        template_row = 6 + len(hints)
+        self._row_label("文件名模板", template_row)
         self.template_entry = ttk.Entry(self, textvariable=self._template)
-        self.template_entry.grid(row=9, column=1, columnspan=3, sticky="ew", pady=3)
+        self.template_entry.grid(row=template_row, column=1, columnspan=3, sticky="ew", pady=3)
         ttk.Label(
             self, text="可用占位符: {title} 标题, {doc_id} 文档编号, {provider} 来源",
             foreground="#666666",
-        ).grid(row=10, column=1, columnspan=3, sticky="w")
+        ).grid(row=template_row + 1, column=1, columnspan=3, sticky="w")
 
     def _browse(self) -> None:
         chosen = filedialog.askdirectory(initialdir=self._dir.get() or None, parent=self)

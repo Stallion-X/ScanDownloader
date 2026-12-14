@@ -19,7 +19,7 @@ from scandl.packager import package
 from scandl.paths import app_dir, config_path, cookies_path, providers_dir
 from scandl.plugin_loader import load_plugins
 from scandl.provider import ProviderRegistry
-from scandl.providers import archive_org, gallica, hgz, kbr, polona, schott
+from scandl.providers import archive_org, digital_commonwealth, gallica, hgz, kbr, polona, schott
 from scandl.runner import QueueRunner, RunnerDeps
 from scandl.sessions import SessionStore
 from scandl.types import Config, HttpClient, ProxySetting
@@ -33,6 +33,7 @@ BUILTIN_PROVIDERS = (
     polona.PROVIDER,
     archive_org.PROVIDER,
     hgz.PROVIDER,
+    digital_commonwealth.PROVIDER,
 )
 
 

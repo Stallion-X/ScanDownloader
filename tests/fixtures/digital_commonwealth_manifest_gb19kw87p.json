@@ -1,0 +1,95 @@
+{
+  "@context": "http://iiif.io/api/presentation/2/context.json",
+  "@id": "https://ark.digitalcommonwealth.org/ark:/50959/gb19kw87p/manifest",
+  "@type": "sc:Manifest",
+  "label": "Phantastische symphonie für grosses Orchester, op. 18",
+  "viewingHint": "paged",
+  "sequences": [
+    {
+      "@type": "sc:Sequence",
+      "canvases": [
+        {
+          "@id": "https://ark.digitalcommonwealth.org/ark:/50959/gb19kw87p/canvas/vd671p245",
+          "@type": "sc:Canvas",
+          "label": "image 1",
+          "width": 7068,
+          "height": 9526,
+          "images": [
+            {
+              "@id": "https://ark.digitalcommonwealth.org/ark:/50959/gb19kw87p/annotation/vd671p245",
+              "@type": "oa:Annotation",
+              "motivation": "sc:painting",
+              "resource": {
+                "@id": "https://ark.digitalcommonwealth.org/ark:/50959/vd671p245/large_image",
+                "@type": "dctypes:Image",
+                "format": "image/jpeg",
+                "width": 7068,
+                "height": 9526,
+                "service": {
+                  "@context": "http://iiif.io/api/image/2/context.json",
+                  "@id": "https://iiif.digitalcommonwealth.org/iiif/2/commonwealth:vd671p245",
+                  "profile": "http://iiif.io/api/image/2/level2.json"
+                }
+              },
+              "on": "https://ark.digitalcommonwealth.org/ark:/50959/gb19kw87p/canvas/vd671p245"
+            }
+          ]
+        },
+        {
+          "@id": "https://ark.digitalcommonwealth.org/ark:/50959/gb19kw87p/canvas/f1886860k",
+          "@type": "sc:Canvas",
+          "label": "image 2",
+          "width": 6828,
+          "height": 9454,
+          "images": [
+            {
+              "@id": "https://ark.digitalcommonwealth.org/ark:/50959/gb19kw87p/annotation/f1886860k",
+              "@type": "oa:Annotation",
+              "motivation": "sc:painting",
+              "resource": {
+                "@id": "https://ark.digitalcommonwealth.org/ark:/50959/f1886860k/large_image",
+                "@type": "dctypes:Image",
+                "format": "image/jpeg",
+                "width": 6828,
+                "height": 9454,
+                "service": {
+                  "@context": "http://iiif.io/api/image/2/context.json",
+                  "@id": "https://iiif.digitalcommonwealth.org/iiif/2/commonwealth:f1886860k",
+                  "profile": "http://iiif.io/api/image/2/level2.json"
+                }
+              },
+              "on": "https://ark.digitalcommonwealth.org/ark:/50959/gb19kw87p/canvas/f1886860k"
+            }
+          ]
+        },
+        {
+          "@id": "https://ark.digitalcommonwealth.org/ark:/50959/gb19kw87p/canvas/bk12dz90x",
+          "@type": "sc:Canvas",
+          "label": "image 3",
+          "width": 7126,
+          "height": 9478,
+          "images": [
+            {
+              "@id": "https://ark.digitalcommonwealth.org/ark:/50959/gb19kw87p/annotation/bk12dz90x",
+              "@type": "oa:Annotation",
+              "motivation": "sc:painting",
+              "resource": {
+                "@id": "https://ark.digitalcommonwealth.org/ark:/50959/bk12dz90x/large_image",
+                "@type": "dctypes:Image",
+                "format": "image/jpeg",
+                "width": 7126,
+                "height": 9478,
+                "service": {
+                  "@context": "http://iiif.io/api/image/2/context.json",
+                  "@id": "https://iiif.digitalcommonwealth.org/iiif/2/commonwealth:bk12dz90x",
+                  "profile": "http://iiif.io/api/image/2/level2.json"
+                }
+              },
+              "on": "https://ark.digitalcommonwealth.org/ark:/50959/gb19kw87p/canvas/bk12dz90x"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
