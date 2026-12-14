@@ -1,6 +1,7 @@
 import socket
 import threading
 from collections.abc import Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -24,9 +25,12 @@ class _Seen:
     path: str
     cookie: str | None
     user_agent: str | None
+    peer: int
 
 
 class _Server(ThreadingHTTPServer):
+    request_queue_size = 64
+
     def __init__(self) -> None:
         super().__init__(("127.0.0.1", 0), _Handler)
         self.seen: list[_Seen] = []
@@ -42,10 +46,18 @@ class _Server(ThreadingHTTPServer):
 
 
 class _Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def do_GET(self) -> None:  # noqa: N802 - http.server API
         srv = self.server
         assert isinstance(srv, _Server)
-        seen = _Seen(self.headers.get("Host") or "", self.path, self.headers.get("Cookie"), self.headers.get("User-Agent"))
+        seen = _Seen(
+            self.headers.get("Host") or "",
+            self.path,
+            self.headers.get("Cookie"),
+            self.headers.get("User-Agent"),
+            self.client_address[1],
+        )
         with srv.lock:
             srv.seen.append(seen)
         redirects = {
@@ -182,6 +194,31 @@ def test_every_request_reads_the_current_session(server: _Server) -> None:
     source.sessions = _Source("127.0.0.1", {"cf_clearance": "re-imported"}).sessions
     client.get(f"{server.base}/ok")
     assert [s.cookie for s in server.seen] == [COOKIE_HEADER, "cf_clearance=re-imported"]
+
+
+def test_set_cookie_is_not_replayed_to_the_next_request(server: _Server) -> None:
+    client = make_client(NONE, 10)
+    client.get(f"{server.base}/set")
+    client.get(f"{server.base}/ok")
+    assert [s.cookie for s in server.seen] == [None, None]
+
+
+def test_requests_from_one_thread_reuse_the_connection(server: _Server) -> None:
+    client = make_client(NONE, 10)
+    for _ in range(3):
+        client.get(f"{server.base}/ok")
+    assert len({s.peer for s in server.seen}) == 1
+
+
+def test_one_client_serves_many_threads_without_mixing_answers(server: _Server) -> None:
+    client = make_client(NONE, 10)
+
+    def probe(n: int) -> bytes:
+        return client.get(f"{server.base}/ok", headers={"X-Probe": str(n)}).content
+
+    with ThreadPoolExecutor(8) as pool:
+        bodies = list(pool.map(probe, range(32)))
+    assert bodies == [f"hello:{n}".encode() for n in range(32)]
 
 
 def test_redirect_loop_is_a_network_error_without_secrets(server: _Server) -> None:

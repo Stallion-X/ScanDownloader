@@ -6,7 +6,7 @@ import logging
 import time
 import urllib.request
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urljoin, urlparse
 
 from curl_cffi import requests
@@ -49,11 +49,22 @@ def _hop_headers(caller: Mapping[str, str], session: SiteSession | None) -> dict
     return {**kept, **identity}
 
 
+def _new_session() -> requests.Session:
+    # trust_env=False stops libcurl from reading http_proxy/https_proxy variables.
+    # discard_cookies: Set-Cookie is never kept, so one site's cookies cannot reach the next request;
+    # cookies go out only through the explicit per-hop headers of _hop_headers.
+    return requests.Session(trust_env=False, impersonate="chrome", discard_cookies=True)
+
+
 @dataclass(frozen=True, slots=True)
 class CurlHttpClient:
     proxies: Mapping[str, str]
     default_timeout_s: float
     sessions: SessionSource | None = None
+    # One session for the client's life keeps connections open: a new proxy CONNECT and TLS handshake
+    # per request is what a flaky proxy drops. curl_cffi gives each thread its own libcurl handle,
+    # so threads never share a connection.
+    _pool: requests.Session = field(default_factory=_new_session, init=False, repr=False, compare=False)
 
     def get(
         self,
@@ -80,17 +91,13 @@ class CurlHttpClient:
 
     def _fetch(self, url: str, headers: Mapping[str, str], read_s: float) -> requests.Response:
         try:
-            # A fresh session per call: one libcurl handle is never shared across threads,
-            # and no cookie jar carries one site's cookies into another hop.
-            # trust_env=False stops libcurl from reading http_proxy/https_proxy variables.
-            with requests.Session(trust_env=False, impersonate="chrome") as session:
-                return session.get(
-                    url,
-                    headers=dict(headers) or None,
-                    timeout=(_CONNECT_TIMEOUT_S, read_s),
-                    proxies=dict(self.proxies) or None,
-                    allow_redirects=False,
-                )
+            return self._pool.get(
+                url,
+                headers=dict(headers) or None,
+                timeout=(_CONNECT_TIMEOUT_S, read_s),
+                proxies=dict(self.proxies) or None,
+                allow_redirects=False,
+            )
         except cc.RequestException as exc:
             raise self._translate(exc) from exc
 
@@ -98,7 +105,7 @@ class CurlHttpClient:
         deadline = time.monotonic() + self.default_timeout_s
         host = urlparse(url).hostname or "?"
         try:
-            with requests.Session(trust_env=False, impersonate="chrome") as session:
+            with _new_session() as session:
                 ws = session.ws_connect(url, proxies=dict(self.proxies) or None, timeout=_CONNECT_TIMEOUT_S)
                 try:
                     ws.send_str(message)
