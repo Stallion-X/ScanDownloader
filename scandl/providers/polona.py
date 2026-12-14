@@ -9,7 +9,7 @@ import re
 
 from scandl.errors import HttpStatusError, ResolveError
 from scandl.provider_api import BaseProvider
-from scandl.types import Document, HttpClient, Page
+from scandl.types import Document, HttpClient, Page, Variant
 
 _ITEM_RE = re.compile(r"^https?://(?:www\.)?polona\.pl/item/(?:[^/?#]*,)?([A-Za-z0-9+=_-]+)(?:[/?#]|$)", re.IGNORECASE)
 _VIEW_RE = re.compile(
@@ -72,7 +72,8 @@ def _page(position: int, item: Obj) -> Page:
     label = item.get("label")
     number = label.get("pageNumber") if isinstance(label, dict) else None
     text = number.strip() if isinstance(number, str) and number.strip() else str(position)
-    return Page(position, text, f"{info.removesuffix('/info.json')}/full/max/0/default.jpg")
+    image = f"{info.removesuffix('/info.json')}/full/max/0/default"
+    return Page(position, text, f"{image}.jpg", lossless=Variant(f"{image}.png", "png"))
 
 
 def _pages(contents: Obj) -> tuple[Page, ...]:

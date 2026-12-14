@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import assert_never
 
-from scandl import naming
+from scandl import naming, variants
 from scandl.engine import (
     BLOCKED_RETRIES,
     COOKIE_HINT,
@@ -152,7 +152,7 @@ class _JobRunner:
             raise DownloadCancelled
         provider = deps.find(job.url)
         client = deps.make_client(cfg.proxy, cfg.timeout_s)
-        doc = self._resolve(provider, client)
+        doc = variants.preferred(self._resolve(provider, client), cfg)
         if not doc.pages:
             raise ResolveError(f"{provider.name}: the document has no pages")
         run.emit(Resolved(job.job_id, doc.title, len(doc.pages)))

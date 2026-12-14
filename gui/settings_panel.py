@@ -53,6 +53,8 @@ class SettingsPanel(ttk.LabelFrame):
         self._fmt = tk.StringVar()
         self._keep = tk.BooleanVar()
         self._resume = tk.BooleanVar()
+        self._lossless = tk.BooleanVar()
+        self._original = tk.BooleanVar()
         self._template = tk.StringVar()
         self._ints = {k: tk.StringVar() for k in ("page", "doc", "retries", "timeout")}
         self._specs: dict[str, _IntSpec] = {}
@@ -121,13 +123,27 @@ class SettingsPanel(ttk.LabelFrame):
         self.keep_check.grid(row=0, column=0)
         self.resume_check = ttk.Checkbutton(checks, text="断点续传", variable=self._resume)
         self.resume_check.grid(row=0, column=1, padx=(PAD * 2, 0))
-        self._row_label("文件名模板", 5)
+        self._row_label("图片版本", 5)
+        versions = ttk.Frame(self)
+        versions.grid(row=5, column=1, columnspan=3, sticky="w", pady=3)
+        self.lossless_check = ttk.Checkbutton(versions, text="无损 PNG(体积约 3 到 10 倍)", variable=self._lossless)
+        self.lossless_check.grid(row=0, column=0)
+        self.original_check = ttk.Checkbutton(versions, text="原始文件(JP2)", variable=self._original)
+        self.original_check.grid(row=0, column=1, padx=(PAD * 2, 0))
+        hints = (
+            "无损 PNG: Gallica、Polona、archive.org。原始文件: archive.org",
+            "同时勾选时用原始文件;其他站点不受影响",
+            "Polona 的 PNG 生成很慢(每页约 1.5 到 3 分钟),建议把超时调到 300 秒以上",
+        )
+        for row, text in enumerate(hints, start=6):
+            ttk.Label(self, text=text, foreground="#666666").grid(row=row, column=1, columnspan=3, sticky="w")
+        self._row_label("文件名模板", 9)
         self.template_entry = ttk.Entry(self, textvariable=self._template)
-        self.template_entry.grid(row=5, column=1, columnspan=3, sticky="ew", pady=3)
+        self.template_entry.grid(row=9, column=1, columnspan=3, sticky="ew", pady=3)
         ttk.Label(
             self, text="可用占位符: {title} 标题, {doc_id} 文档编号, {provider} 来源",
             foreground="#666666",
-        ).grid(row=6, column=1, columnspan=3, sticky="w")
+        ).grid(row=10, column=1, columnspan=3, sticky="w")
 
     def _browse(self) -> None:
         chosen = filedialog.askdirectory(initialdir=self._dir.get() or None, parent=self)
@@ -142,7 +158,7 @@ class SettingsPanel(ttk.LabelFrame):
         """Lock the panel while a run is active."""
         for widget in (self.dir_entry, self.template_entry, self.page_spin, self.doc_spin,
                        self.retries_spin, self.timeout_spin, self.browse_btn,
-                       self.keep_check, self.resume_check):
+                       self.keep_check, self.resume_check, self.lossless_check, self.original_check):
             widget.configure(state="normal" if enabled else "disabled")
         for combo in (self.proxy_combo, self.fmt_combo):
             combo.configure(state="readonly" if enabled else "disabled")
@@ -162,6 +178,8 @@ class SettingsPanel(ttk.LabelFrame):
         self._fmt.set(_FORMAT_LABELS[cfg.fmt])
         self._keep.set(cfg.keep_pages)
         self._resume.set(cfg.resume)
+        self._lossless.set(cfg.lossless)
+        self._original.set(cfg.original)
         self._template.set(cfg.name_template)
         self._sync_proxy_state()
 
@@ -203,4 +221,6 @@ class SettingsPanel(ttk.LabelFrame):
             keep_pages=self._keep.get(),
             resume=self._resume.get(),
             name_template=template,
+            lossless=self._lossless.get(),
+            original=self._original.get(),
         )

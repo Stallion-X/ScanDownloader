@@ -19,6 +19,8 @@ def _custom() -> Config:
         keep_pages=False,
         resume=False,
         name_template="{provider}-{doc_id}",
+        lossless=True,
+        original=True,
     )
 
 
@@ -65,11 +67,11 @@ def test_out_of_range_values_are_clamped_with_warnings() -> None:
 def test_wrong_types_and_unknown_enums_fall_back() -> None:
     raw: dict[str, object] = cfg_mod.to_raw(Config()) | {
         "page_workers": "4", "retries": True, "keep_pages": "yes", "fmt": "RAR",
-        "proxy": {"mode": "BOGUS", "url": 5}, "output_dir": 7,
+        "proxy": {"mode": "BOGUS", "url": 5}, "output_dir": 7, "lossless": "yes", "original": 1,
     }
     parsed = cfg_mod.parse_config(raw)
     assert parsed.config == Config()
-    assert len(parsed.warnings) >= 6
+    assert len(parsed.warnings) >= 8
 
 
 def test_save_falls_back_to_appdata_when_dir_unwritable(

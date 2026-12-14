@@ -153,6 +153,39 @@ class _TileClient:
         return HttpResponse(200, buffer.getvalue())
 
 
+class _FileClient:
+    """Answers every address with the same body."""
+
+    def __init__(self, body: bytes) -> None:
+        self.body = body
+
+    def get(self, url, headers=None, timeout_s=None) -> HttpResponse:
+        return HttpResponse(200, self.body)
+
+
+def _png() -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", (16, 16), "white").save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def _png_page_run(cfg, body: bytes) -> Path:
+    doc = Document("p", "d", "t", "https://x", (Page(1, "1", "https://x/p1.png", "png"),))
+    ctx = EngineContext(cfg, _FileClient(body), threading.Event(), [].append, 7, backoff_s=lambda n: 0.0)
+    return download_document(DownloadPlan(doc, cfg.output_dir / "d_pages", jpeg.is_valid_jpeg), ctx)
+
+
+def test_a_png_page_is_checked_as_a_png_and_stored_under_its_own_extension(cfg) -> None:
+    pages_dir = _png_page_run(cfg, _png())
+    assert (pages_dir / "p001.png").read_bytes() == _png()
+
+
+def test_a_jpeg_answer_for_a_png_page_is_refused(cfg) -> None:
+    with pytest.raises(DownloadFailed):
+        _png_page_run(cfg, VALID_JPEG)
+    assert not (cfg.output_dir / "d_pages" / "p001.png").exists()
+
+
 def test_tiled_page_retries_only_the_failed_tile(cfg, tmp_path) -> None:
     tiles = Tiles(width=210, height=160, size=50, url="t/{x}-{y}")
     doc = Document("kbr", "d", "t", "https://x", (Page(1, "1", "https://x/p1", "jpg", tiles),))

@@ -23,12 +23,22 @@ class Tiles:
 
 
 @dataclass(frozen=True, slots=True)
+class Variant:
+    """The same page as another file: its address and extension ("png", "jp2")."""
+
+    url: str
+    ext: str
+
+
+@dataclass(frozen=True, slots=True)
 class Page:
     index: int
     label: str
     url: str
     ext: str = "jpg"
     tiles: Tiles | None = None
+    lossless: Variant | None = None
+    original: Variant | None = None
 
 
 def _empty_headers() -> Mapping[str, str]:
@@ -125,6 +135,8 @@ class Config:
     keep_pages: bool = True
     resume: bool = True
     name_template: str = "{title}_{doc_id}"
+    lossless: bool = False
+    original: bool = False
 
 
 @dataclass(frozen=True, slots=True)

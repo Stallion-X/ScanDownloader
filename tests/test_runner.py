@@ -31,6 +31,7 @@ from scandl.types import (
     ProxySetting,
     Queued,
     Resolved,
+    Variant,
 )
 
 _TERMINAL = (Finished, Failed, Cancelled)
@@ -67,6 +68,25 @@ def test_happy_job_event_order_and_package_request(provider, server, cfg, packag
     assert sorted(p.name for p in request.pages_dir.iterdir()) == ["p001.jpg", "p002.jpg", "p003.jpg"]
     finished = events[-1]
     assert isinstance(finished, Finished) and finished.output == cfg.output_dir / "Title d_d.zip"
+
+
+class _VariantProvider(FakeProvider):
+    """Every page also offers its own address as a "jpeg" file, so the chosen variant shows in the file name."""
+
+    def resolve(self, url: str, http: HttpClient) -> Document:
+        doc = super().resolve(url, http)
+        pages = tuple(dataclasses.replace(p, original=Variant(p.url, "jpeg")) for p in doc.pages)
+        return dataclasses.replace(doc, pages=pages)
+
+
+@pytest.mark.parametrize(("original", "suffix"), [(False, ".jpg"), (True, ".jpeg")])
+def test_the_requested_page_variant_is_what_gets_downloaded_and_packaged(server, cfg, packager, original, suffix) -> None:
+    runner = _make(_VariantProvider(server.base), packager, server.base)
+    runner.start([Job(1, f"{server.base}/doc/d/2", None)], dataclasses.replace(cfg, original=original))
+    _until_terminals(runner, 1)
+    request = packager.requests[0]
+    assert sorted(p.name for p in request.pages_dir.iterdir()) == [f"p001{suffix}", f"p002{suffix}"]
+    assert {p.ext for p in request.doc.pages} == {suffix.lstrip(".")}
 
 
 def test_unsupported_url_fails_while_next_job_finishes(provider, server, cfg, packager) -> None:

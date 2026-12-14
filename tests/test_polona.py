@@ -4,7 +4,7 @@ import pytest
 
 from scandl.errors import HttpStatusError, ResolveError
 from scandl.providers.polona import PROVIDER
-from scandl.types import HttpResponse
+from scandl.types import HttpResponse, Variant
 
 FIXTURES = Path(__file__).parent / "fixtures"
 UUID = "6b015c50-60df-45d0-9249-bfd53b0f5c53"
@@ -62,6 +62,12 @@ def test_viewer_url_skips_the_id_lookup(kind: str) -> None:
     http = FakeHttp()
     PROVIDER.resolve(f"https://polona.pl/{kind}/{UUID}?page=2", http)
     assert not any("new-id" in u for u in http.gets)
+
+
+def test_every_page_also_offers_the_lossless_png() -> None:
+    first = PROVIDER.resolve(ITEM, FakeHttp()).pages[0]
+    assert first.url.endswith("/full/max/0/default.jpg")
+    assert first.lossless == Variant(first.url.removesuffix(".jpg") + ".png", "png")
 
 
 def test_failures_are_typed() -> None:

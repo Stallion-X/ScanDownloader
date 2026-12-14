@@ -7,9 +7,13 @@
 - **Gallica(法国国家图书馆)**:通过 IIIF 接口下载每页的全分辨率原图。
 - **Belgica(比利时皇家图书馆 KBR)**:馆藏记录页 `https://belgica.kbr.be/BELGICA/doc/SYRACUSE/...`、`https://uurl.kbr.be/...` 或查看器链接都可以。一条记录有多个分册时按顺序合成一个文档。查看器只提供 768 像素的切片,程序下载全分辨率的切片再拼成整页。
 - **Polona(波兰国家图书馆)**:`https://polona.pl/item/...`、`https://polona.pl/item-view/...` 或 `https://polona.pl/preview/...`,通过 IIIF 下载每页原图。
-- **Internet Archive(archive.org)**:`https://archive.org/details/<条目名>`。条目里有页面扫描包(`*_jp2.zip`)的图书都能下,每页通过 IIIF 取全尺寸 JPEG;只有文字或音频的条目会提示没有页面图片。
+- **Internet Archive(archive.org)**:`https://archive.org/details/<条目名>`。条目里有页面扫描包(`*_jp2.zip`)的图书都能下,每页通过 IIIF 取全尺寸 JPEG;只有文字或音频的条目会提示没有页面图片。书籍常同时带 `*_orig_jp2.tar`(未经裁切处理的原始扫描),它只作为"原始文件"选项使用,不会让页数翻倍。
 - **Indigo 数字库(hgz.eindigo.net)**:记录页 `https://hgz.eindigo.net/?pr=i&id=...` 或查看器页 `?pr=iiif.v.a&id=...` 都可以,按 IIIF 清单逐页下载服务器上最高质量的 JPEG。
 - **Schott Music 乐谱预览**:`https://www.schott-music.com/en/pdfpreview/index/view/id/...` 这类预览页。下载预览服务器生成的 XOD 文件,再直接转成 PDF:封面文字可选中,谱页是原始分辨率的扫描图,不重新渲染。
+- **图片版本(可选)**:设置里可以勾选"无损 PNG"和"原始文件",默认都不勾(下 JPEG)。
+  - 无损 PNG:Gallica、Polona 和 archive.org 支持,体积约 3 到 10 倍(Gallica 约 3.5 倍,其余约 10 倍)。Polona 生成 PNG 很慢,每页约 1.5 到 3 分钟,建议把超时调到 300 秒以上;Gallica 约 30 秒一页,默认超时够用。
+  - 原始文件:archive.org 支持,直接下载扫描包里的 JP2 文件,不再经过 IIIF 重新编码。书籍有 `*_orig_jp2.tar` 时取未经处理的原始扫描,否则取 `*_jp2.zip` 里的 JP2。
+  - 同时勾选时用原始文件;不支持的站点不受影响。zip 和文件夹原样保存,PDF 能直接嵌入 PNG 和 JP2。
 - **并发**:单个文档的多页并发下载,也可以同时下载多个文档。
 - **断点续传**:已下好的页会跳过,中断后重新开始只补缺的页。
 - **校验**:每页检查是不是完整的 JPEG,不完整就自动重试;zip 打包后逐项校验。

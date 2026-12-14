@@ -7,7 +7,7 @@ import re
 
 from scandl.errors import HttpStatusError, ResolveError
 from scandl.provider_api import BaseProvider
-from scandl.types import Document, HttpClient, Page
+from scandl.types import Document, HttpClient, Page, Variant
 
 _URL_RE = re.compile(r"^https?://(?:www\.)?gallica\.bnf\.fr/ark:/12148/([A-Za-z0-9]+)", re.IGNORECASE)
 _MANIFEST = "https://gallica.bnf.fr/iiif/ark:/12148/{ark}/manifest.json"
@@ -75,7 +75,8 @@ def _page(position: int, canvas: Obj) -> Page:
     if width is None:
         raise ResolveError(f"canvas {position} has no width")
     label = _text(canvas.get("label")) or str(position)
-    return Page(index=position, label=label, url=f"{service.rstrip('/')}/full/{width},/0/native.jpg")
+    image = f"{service.rstrip('/')}/full/{width},/0/native"
+    return Page(index=position, label=label, url=f"{image}.jpg", lossless=Variant(f"{image}.png", "png"))
 
 
 class GallicaProvider(BaseProvider):

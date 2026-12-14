@@ -108,6 +108,8 @@ def parse_config(raw: Mapping[str, object]) -> ParsedConfig:
         keep_pages=r.boolean("keep_pages", d.keep_pages),
         resume=r.boolean("resume", d.resume),
         name_template=r.text("name_template", d.name_template),
+        lossless=r.boolean("lossless", d.lossless),
+        original=r.boolean("original", d.original),
     )
     return ParsedConfig(config, tuple(r.warnings))
 
@@ -124,6 +126,8 @@ def to_raw(config: Config) -> dict[str, object]:
         "keep_pages": config.keep_pages,
         "resume": config.resume,
         "name_template": config.name_template,
+        "lossless": config.lossless,
+        "original": config.original,
     }
 
 

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scandl.errors import DownloadFailed, HttpStatusError, InvalidPageError, NetworkError
+from scandl.formats import FORMAT_CHECKS
 from scandl.naming import page_filename
 from scandl.tiles import stitch
 from scandl.types import Config, Document, EngineEvent, HttpClient, LogLine, Page, PageDone
@@ -109,7 +110,7 @@ class _PageDownload:
 
     def _fetch(self, page: Page) -> None:
         path = self._plan.pages_dir / page_filename(page)
-        if self._ctx.cfg.resume and self._is_cached(path):
+        if self._ctx.cfg.resume and self._is_cached(path, page):
             self._page_done(cached=True)
             return
         retries = self._ctx.cfg.retries
@@ -139,9 +140,13 @@ class _PageDownload:
 
     def _get(self, page: Page) -> bytes:
         data = stitch(page.tiles, self._download_tile) if page.tiles else self._download(page.url)
-        if not self._plan.validate(data):
+        if not self._valid(page, data):
             raise InvalidPageError("invalid or truncated image data")
         return data
+
+    def _valid(self, page: Page, data: bytes) -> bool:
+        check = FORMAT_CHECKS.get(page.ext)
+        return check(data) if check else self._plan.validate(data)
 
     def _download_tile(self, url: str) -> bytes:
         """A page has dozens of tiles: retry each one on its own so one dropped connection
@@ -164,9 +169,9 @@ class _PageDownload:
             raise HttpStatusError(f"HTTP {response.status}", response.status)
         return response.content
 
-    def _is_cached(self, path: Path) -> bool:
+    def _is_cached(self, path: Path, page: Page) -> bool:
         try:
-            return path.is_file() and self._plan.validate(path.read_bytes())
+            return path.is_file() and self._valid(page, path.read_bytes())
         except OSError:
             return False
 

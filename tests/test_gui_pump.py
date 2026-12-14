@@ -163,10 +163,20 @@ def test_start_passes_jobs_and_form_config(rig: Rig) -> None:
     assert str(rig.win.start_btn.cget("state")) == "disabled"
     assert str(rig.win.cancel_btn.cget("state")) == "normal"
     panel = rig.win.settings
-    for widget in (panel.dir_entry, panel.browse_btn, panel.keep_check, panel.resume_check):
+    locked = (panel.dir_entry, panel.browse_btn, panel.keep_check, panel.resume_check,
+              panel.lossless_check, panel.original_check)
+    for widget in locked:
         assert str(widget.cget("state")) == "disabled"
     rig.win.start()
     assert len(rig.runner.started) == 1
+
+
+def test_image_version_checkboxes_reach_the_config(rig: Rig) -> None:
+    rig.run_jobs("a")
+    assert rig.runner.started[0][1].lossless is False and rig.runner.started[0][1].original is False
+    rig.win.settings._lossless.set(True)
+    rig.win.settings._original.set(True)
+    assert rig.win.settings.read().lossless is True and rig.win.settings.read().original is True
 
 
 def test_start_reenabled_only_after_all_terminal(rig: Rig) -> None:

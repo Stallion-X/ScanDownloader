@@ -22,8 +22,12 @@ ScanDownloader 插件说明 (Plugin guide)
    推荐继承 scandl.provider_api.BaseProvider, 只需实现 name / matches / resolve。
 
 3. 数据结构 (scandl.types)
-   Page(index, label, url, ext="jpg", tiles=None)
+   Page(index, label, url, ext="jpg", tiles=None, lossless=None, original=None)
    Tiles(width, height, size, url)  url 含 {x} {y}: 网站只给切片时, 程序按格子下载并拼成整页
+   Variant(url, ext)  同一页的另一种文件, 如 lossless=Variant(PNG 地址, "png"),
+                      original=Variant(原始文件地址, "jp2")。用户在设置里勾选"无损 PNG"/"原始文件"时,
+                      程序改下这个地址 (两个都勾选时原始文件优先)。ext 为 png 或 jp2 的页由程序自己
+                      检查完整性, 其他后缀仍用 validate_page。
    Document(provider, doc_id, title, source_url, pages, headers={})
    http.get(url, headers=None, timeout_s=None) 返回 HttpResponse(status, content)。
    http.exchange(url, message, accept) 用于 WebSocket: 连接后发送 message,

@@ -5,7 +5,7 @@ import pytest
 
 from scandl.errors import HttpStatusError, ResolveError
 from scandl.providers.archive_org import PROVIDER
-from scandl.types import HttpResponse
+from scandl.types import HttpResponse, Variant
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ITEM = "cd_centones-meae-urbi_onute-narbutaite-rigina-macite-ignas-misir"
@@ -62,6 +62,59 @@ def test_pages_follow_name_order_not_listing_order() -> None:
     backwards = "\n".join(reversed(LISTING.decode("utf-8").splitlines())).encode("utf-8")
     doc = PROVIDER.resolve(URL, FakeHttp(listing=backwards))
     assert [p.label for p in doc.pages] == [f"{ITEM}_000{n}.jp2" for n in range(3)]
+
+
+def test_every_page_offers_a_lossless_png_and_its_jp2_file() -> None:
+    first = PROVIDER.resolve(URL, FakeHttp()).pages[0]
+    member = f"{ITEM}%2F{ZIP}%2F{ITEM}_jp2%2F{ITEM}_0000.jp2"
+    assert first.lossless == Variant(f"https://iiif.archive.org/image/iiif/3/{member}/full/max/0/default.png", "png")
+    assert first.original == Variant(f"https://archive.org/download/{ITEM}/{ZIP}/{ITEM}_jp2%2F{ITEM}_0000.jp2", "jp2")
+
+
+class _Book:
+    """A scanned book: `book_jp2.zip` (processed) and `book_orig_jp2.tar` (as scanned) hold the same pages."""
+
+    def __init__(self, processed: int, original: int) -> None:
+        files = [{"name": "book_orig_jp2.tar"}, {"name": "book_jp2.zip"}, {"name": "book.pdf"}]
+        self.pages = {
+            "https://archive.org/metadata/book": json.dumps({"metadata": {"title": "Book"}, "files": files}).encode(),
+            "https://archive.org/download/book/book_jp2.zip/": self._listing("book_jp2.zip", "book_jp2/book", processed),
+            "https://archive.org/download/book/book_orig_jp2.tar/": self._listing(
+                "book_orig_jp2.tar", "book_orig_jp2/book_orig", original
+            ),
+        }
+
+    @staticmethod
+    def _listing(archive: str, stem: str, count: int) -> bytes:
+        rows = (
+            f'<tr><td><a href="//archive.org/download/book/{archive}/{stem.replace("/", "%2F")}_{n:04d}.jp2">x</a></tr>'
+            for n in range(count)
+        )
+        return f"<table>{''.join(rows)}</table>".encode()
+
+    def get(self, url, headers=None, timeout_s=None) -> HttpResponse:
+        body = self.pages.get(url)
+        return HttpResponse(404, b"") if body is None else HttpResponse(200, body)
+
+    def exchange(self, url, message, accept) -> str:
+        raise AssertionError("not used")
+
+
+def test_a_book_with_processed_and_original_archives_lists_each_page_once() -> None:
+    doc = PROVIDER.resolve("https://archive.org/details/book", _Book(processed=3, original=3))
+    assert [p.index for p in doc.pages] == [1, 2, 3]
+    first = doc.pages[0]
+    assert first.url == "https://iiif.archive.org/image/iiif/3/book%2Fbook_jp2.zip%2Fbook_jp2%2Fbook_0000.jp2/full/max/0/default.jpg"
+    assert first.original == Variant(
+        "https://archive.org/download/book/book_orig_jp2.tar/book_orig_jp2%2Fbook_orig_0000.jp2", "jp2"
+    )
+    assert doc.pages[2].original.url.endswith("book_orig_0002.jp2")
+
+
+def test_originals_that_do_not_line_up_with_the_pages_are_not_offered() -> None:
+    doc = PROVIDER.resolve("https://archive.org/details/book", _Book(processed=3, original=2))
+    assert len(doc.pages) == 3
+    assert all(p.original is None and p.lossless is not None for p in doc.pages)
 
 
 def test_failures_are_typed() -> None:

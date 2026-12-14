@@ -7,7 +7,7 @@ import pytest
 from scandl.errors import HttpStatusError, ResolveError
 from scandl.http import make_client
 from scandl.providers.gallica import GallicaProvider
-from scandl.types import HttpResponse, ProxyMode, ProxySetting
+from scandl.types import HttpResponse, ProxyMode, ProxySetting, Variant
 
 FIXTURE = Path(__file__).parent / "fixtures" / "gallica_manifest_btv1b108641762.json"
 ARK = "btv1b108641762"
@@ -64,6 +64,7 @@ def test_resolve_fixture_builds_native_width_pages() -> None:
     for page, canvas in zip(doc.pages, canvases, strict=True):
         service = canvas["images"][0]["resource"]["service"]["@id"]
         assert page.url == f"{service}/full/{canvas['width']},/0/native.jpg"
+        assert page.lossless == Variant(f"{service}/full/{canvas['width']},/0/native.png", "png")
         assert "/full/full/" not in page.url
 
 
