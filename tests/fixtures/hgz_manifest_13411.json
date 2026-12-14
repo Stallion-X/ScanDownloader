@@ -1,0 +1,107 @@
+{
+  "@context": "http://iiif.io/api/presentation/2/context.json",
+  "@id": "https://hgz.eindigo.net/iiif.mnfst.ri.13411.json",
+  "@type": "sc:Manifest",
+  "label": "Symphonie für grosses Orchester, I. II. u. III. Satz",
+  "metadata": [
+    {
+      "label": "Naslov",
+      "value": "Symphonie für grosses Orchester, I. II. u. III. Satz"
+    },
+    {
+      "label": "Ostali naslovi",
+      "value": "Simfonija"
+    },
+    {
+      "label": "Identifikator/Inv. oznaka",
+      "value": "II-Pej-V-E.4"
+    }
+  ],
+  "sequences": [
+    {
+      "@id": "https://hgz.eindigo.net/iiif/ri.13411/sequence/normal",
+      "@type": "sc:Sequence",
+      "label": "record.manifest.current.page.order",
+      "canvases": [
+        {
+          "@id": "https://hgz.eindigo.net/iiif/ri.13411/canvas/25912",
+          "@type": "sc:Canvas",
+          "height": 2713,
+          "width": 2125,
+          "label": "Hgz_Dora_Pejacevic_2022_5339-5340",
+          "images": [
+            {
+              "@type": "oa:Annotation",
+              "motivation": "sc:painting",
+              "on": "https://hgz.eindigo.net/iiif/ri.13411/canvas/25912",
+              "resource": {
+                "@id": "https://hgz.eindigo.net/admin/api.php?storage=iiif.i&pi=25912",
+                "@type": "dctypes:Image",
+                "format": "image/jpeg",
+                "height": 2713,
+                "width": 2125,
+                "service": {
+                  "@context": "http://iiif.io/api/image/2/context.json",
+                  "@id": "https://hgz.eindigo.net/admin/api.php?storage=iiif.s&pi=25912&rq=",
+                  "profile": "http://iiif.io/api/image/2/profiles/level2.json"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "@id": "https://hgz.eindigo.net/iiif/ri.13411/canvas/25898",
+          "@type": "sc:Canvas",
+          "height": 2634,
+          "width": 2025,
+          "label": "Hgz_Dora_Pejacevic_2022_5341-5342_L",
+          "images": [
+            {
+              "@type": "oa:Annotation",
+              "motivation": "sc:painting",
+              "on": "https://hgz.eindigo.net/iiif/ri.13411/canvas/25898",
+              "resource": {
+                "@id": "https://hgz.eindigo.net/admin/api.php?storage=iiif.i&pi=25898",
+                "@type": "dctypes:Image",
+                "format": "image/jpeg",
+                "height": 2634,
+                "width": 2025,
+                "service": {
+                  "@context": "http://iiif.io/api/image/2/context.json",
+                  "@id": "https://hgz.eindigo.net/admin/api.php?storage=iiif.s&pi=25898&rq=",
+                  "profile": "http://iiif.io/api/image/2/profiles/level2.json"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "@id": "https://hgz.eindigo.net/iiif/ri.13411/canvas/25905",
+          "@type": "sc:Canvas",
+          "height": 2634,
+          "width": 2025,
+          "label": "Hgz_Dora_Pejacevic_2022_5341-5342_R",
+          "images": [
+            {
+              "@type": "oa:Annotation",
+              "motivation": "sc:painting",
+              "on": "https://hgz.eindigo.net/iiif/ri.13411/canvas/25905",
+              "resource": {
+                "@id": "https://hgz.eindigo.net/admin/api.php?storage=iiif.i&pi=25905",
+                "@type": "dctypes:Image",
+                "format": "image/jpeg",
+                "height": 2634,
+                "width": 2025,
+                "service": {
+                  "@context": "http://iiif.io/api/image/2/context.json",
+                  "@id": "https://hgz.eindigo.net/admin/api.php?storage=iiif.s&pi=25905&rq=",
+                  "profile": "http://iiif.io/api/image/2/profiles/level2.json"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

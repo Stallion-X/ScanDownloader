@@ -12,7 +12,9 @@ from scandl.provider_api import BaseProvider
 from scandl.types import Document, HttpClient, Page
 
 _ITEM_RE = re.compile(r"^https?://(?:www\.)?polona\.pl/item/(?:[^/?#]*,)?([A-Za-z0-9+=_-]+)(?:[/?#]|$)", re.IGNORECASE)
-_VIEW_RE = re.compile(r"^https?://(?:www\.)?polona\.pl/item-view/([0-9a-f-]{36})(?:[/?#]|$)", re.IGNORECASE)
+_VIEW_RE = re.compile(
+    r"^https?://(?:www\.)?polona\.pl/(?:item-view|preview)/([0-9a-f-]{36})(?:[/?#]|$)", re.IGNORECASE
+)
 _API = "https://polona.pl/api/library-object-query/digital-objects"
 
 type Obj = dict[str, object]

@@ -38,6 +38,8 @@ class FakeHttp:
         (ITEM, True),
         ("https://polona.pl/item/MTI3NjE2NzU4", True),
         (f"https://polona.pl/item-view/{UUID}?page=11", True),
+        (f"https://polona.pl/preview/{UUID}", True),
+        ("https://polona.pl/preview/not-a-uuid", False),
         ("https://polona.pl/search?query=chopin", False),
         ("https://polona.pl.evil.com/item/x,MTI3NjE2NzU4", False),
     ],
@@ -55,9 +57,10 @@ def test_item_url_resolves_to_full_size_iiif_pages() -> None:
     assert doc.pages[0].url == "https://polona.pl/iiif/3/6a4e152c-b32c-46b7-9e39-cc411ef4e199/full/max/0/default.jpg"
 
 
-def test_viewer_url_skips_the_id_lookup() -> None:
+@pytest.mark.parametrize("kind", ["item-view", "preview"])
+def test_viewer_url_skips_the_id_lookup(kind: str) -> None:
     http = FakeHttp()
-    PROVIDER.resolve(f"https://polona.pl/item-view/{UUID}?page=2", http)
+    PROVIDER.resolve(f"https://polona.pl/{kind}/{UUID}?page=2", http)
     assert not any("new-id" in u for u in http.gets)
 
 

@@ -6,8 +6,9 @@
 
 - **Gallica(法国国家图书馆)**:通过 IIIF 接口下载每页的全分辨率原图。
 - **Belgica(比利时皇家图书馆 KBR)**:馆藏记录页 `https://belgica.kbr.be/BELGICA/doc/SYRACUSE/...`、`https://uurl.kbr.be/...` 或查看器链接都可以。一条记录有多个分册时按顺序合成一个文档。查看器只提供 768 像素的切片,程序下载全分辨率的切片再拼成整页。
-- **Polona(波兰国家图书馆)**:`https://polona.pl/item/...` 或 `https://polona.pl/item-view/...`,通过 IIIF 下载每页原图。
+- **Polona(波兰国家图书馆)**:`https://polona.pl/item/...`、`https://polona.pl/item-view/...` 或 `https://polona.pl/preview/...`,通过 IIIF 下载每页原图。
 - **Internet Archive(archive.org)**:`https://archive.org/details/<条目名>`。条目里有页面扫描包(`*_jp2.zip`)的图书都能下,每页通过 IIIF 取全尺寸 JPEG;只有文字或音频的条目会提示没有页面图片。
+- **Indigo 数字库(hgz.eindigo.net)**:记录页 `https://hgz.eindigo.net/?pr=i&id=...` 或查看器页 `?pr=iiif.v.a&id=...` 都可以,按 IIIF 清单逐页下载服务器上最高质量的 JPEG。
 - **Schott Music 乐谱预览**:`https://www.schott-music.com/en/pdfpreview/index/view/id/...` 这类预览页。下载预览服务器生成的 XOD 文件,再直接转成 PDF:封面文字可选中,谱页是原始分辨率的扫描图,不重新渲染。
 - **并发**:单个文档的多页并发下载,也可以同时下载多个文档。
 - **断点续传**:已下好的页会跳过,中断后重新开始只补缺的页。
@@ -89,7 +90,7 @@ python -m pytest       # 跑测试
 | --- | --- |
 | `app.py` | 入口:日志、配置、插件加载,启动窗口 |
 | `scandl/` | 下载核心:配置、HTTP、下载引擎、任务队列、打包、插件加载 |
-| `scandl/providers/` | 内置网站:Gallica、Schott Music、Belgica(KBR)、Polona、archive.org |
+| `scandl/providers/` | 内置网站:Gallica、Schott Music、Belgica(KBR)、Polona、archive.org、hgz.eindigo.net |
 | `gui/` | tkinter 界面 |
 | `tests/` | pytest 测试 |
 | `build.ps1` | PyInstaller 单文件打包脚本 |
