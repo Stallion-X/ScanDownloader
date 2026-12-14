@@ -19,14 +19,14 @@ from scandl.packager import package
 from scandl.paths import app_dir, config_path, cookies_path, providers_dir
 from scandl.plugin_loader import load_plugins
 from scandl.provider import ProviderRegistry
-from scandl.providers import archive_org, gallica, polona, schott
+from scandl.providers import archive_org, gallica, kbr, polona, schott
 from scandl.runner import QueueRunner, RunnerDeps
 from scandl.sessions import SessionStore
 from scandl.types import Config, HttpClient, ProxySetting
 
 _log = logging.getLogger("scandl.app")
 _LOG_NAME = "scandl.log"
-BUILTIN_PROVIDERS = (gallica.PROVIDER, schott.PROVIDER, polona.PROVIDER, archive_org.PROVIDER)
+BUILTIN_PROVIDERS = (gallica.PROVIDER, schott.PROVIDER, kbr.PROVIDER, polona.PROVIDER, archive_org.PROVIDER)
 
 
 def _ensure_std_streams() -> None:

@@ -13,11 +13,22 @@ from urllib.parse import urlparse
 
 
 @dataclass(frozen=True, slots=True)
+class Tiles:
+    """A page a site only serves as a grid of square tiles; `url` has {x} (column) and {y} (row)."""
+
+    width: int
+    height: int
+    size: int
+    url: str
+
+
+@dataclass(frozen=True, slots=True)
 class Page:
     index: int
     label: str
     url: str
     ext: str = "jpg"
+    tiles: Tiles | None = None
 
 
 def _empty_headers() -> Mapping[str, str]:

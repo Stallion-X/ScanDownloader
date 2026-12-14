@@ -1,10 +1,12 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import dataclasses
+import io
 import threading
 from pathlib import Path
 
 import pytest
+from PIL import Image
 from fakeserver import (
     VALID_JPEG,
     FakeProvider,
@@ -18,7 +20,7 @@ from scandl import jpeg
 from scandl.engine import BLOCKED_RETRIES, DownloadCancelled, DownloadPlan, EngineContext, download_document
 from scandl.errors import DownloadFailed
 from scandl.naming import page_filename
-from scandl.types import Config, Document, EngineEvent, LogLine, PageDone
+from scandl.types import Config, Document, EngineEvent, HttpResponse, LogLine, Page, PageDone, Tiles
 
 
 def _doc(provider: FakeProvider, server: FakeServer, pages: int) -> Document:
@@ -132,3 +134,32 @@ def test_cancel_with_blocked_page_returns_fast_and_writes_nothing(provider, serv
     assert join_threads("scandl-page") == []
     pages_dir = cfg.output_dir / "d_pages"
     assert list(pages_dir.iterdir()) == []
+
+
+class _TileClient:
+    """Serves 50-pixel noise tiles for t/{x}-{y}; the tile listed in `missing` answers 404 once."""
+
+    def __init__(self, missing: str | None = None) -> None:
+        self.missing = missing
+        self.requests: list[str] = []
+
+    def get(self, url, headers=None, timeout_s=None) -> HttpResponse:
+        self.requests.append(url)
+        if url == self.missing:
+            self.missing = None
+            return HttpResponse(404, b"")
+        buffer = io.BytesIO()
+        Image.effect_noise((50, 50), 90).convert("RGB").save(buffer, "PNG")
+        return HttpResponse(200, buffer.getvalue())
+
+
+def test_tiled_page_retries_only_the_failed_tile(cfg, tmp_path) -> None:
+    tiles = Tiles(width=210, height=160, size=50, url="t/{x}-{y}")
+    doc = Document("kbr", "d", "t", "https://x", (Page(1, "1", "https://x/p1", "jpg", tiles),))
+    client = _TileClient(missing="t/3-2")
+    ctx = EngineContext(cfg, client, threading.Event(), [].append, 7, backoff_s=lambda n: 0.0)
+    pages_dir = download_document(DownloadPlan(doc, tmp_path / "pages", jpeg.is_valid_jpeg), ctx)
+    with Image.open(pages_dir / "p001.jpg") as page:
+        assert (page.format, page.size) == ("JPEG", (210, 160))
+    assert client.requests.count("t/3-2") == 2
+    assert len(client.requests) == 5 * 4 + 1

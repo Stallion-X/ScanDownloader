@@ -12,6 +12,7 @@ from pathlib import Path
 
 from scandl.errors import DownloadFailed, HttpStatusError, InvalidPageError, NetworkError
 from scandl.naming import page_filename
+from scandl.tiles import stitch
 from scandl.types import Config, Document, EngineEvent, HttpClient, LogLine, Page, PageDone
 
 _POLL_S = 0.1
@@ -19,6 +20,9 @@ _WAIT_SLICE_S = 0.2
 _RETRYABLE = (NetworkError, HttpStatusError, InvalidPageError)
 # A blocked client stays blocked; hammering on only extends the block.
 BLOCKED_RETRIES = 2
+# A dropped tile connection is retried quickly: a page needs every one of its tiles.
+TILE_ATTEMPTS = 6
+TILE_PAUSE_S = 2.0
 COOKIE_HINT = (
     '(网站拒绝访问, 可能被 Cloudflare 拦截: 请在浏览器打开该网站并通过验证, 然后点"导入浏览器 Cookie"重新导入)'
 )
@@ -134,12 +138,30 @@ class _PageDownload:
         raise DownloadFailed(f"page {page.index}: {reason}")
 
     def _get(self, page: Page) -> bytes:
-        doc, cfg = self._plan.doc, self._ctx.cfg
-        response = self._ctx.http.get(page.url, doc.headers, cfg.timeout_s)
+        data = stitch(page.tiles, self._download_tile) if page.tiles else self._download(page.url)
+        if not self._plan.validate(data):
+            raise InvalidPageError("invalid or truncated image data")
+        return data
+
+    def _download_tile(self, url: str) -> bytes:
+        """A page has dozens of tiles: retry each one on its own so one dropped connection
+        does not throw away the whole grid."""
+        for attempt in range(1, TILE_ATTEMPTS):
+            try:
+                return self._download(url)
+            except (NetworkError, HttpStatusError) as exc:
+                if isinstance(exc, HttpStatusError) and exc.blocked:
+                    raise
+                if self._pause(min(self._ctx.backoff_s(attempt), TILE_PAUSE_S)):
+                    raise DownloadCancelled from exc
+        return self._download(url)
+
+    def _download(self, url: str) -> bytes:
+        if self._halted():
+            raise DownloadCancelled
+        response = self._ctx.http.get(url, self._plan.doc.headers, self._ctx.cfg.timeout_s)
         if response.status != 200:
             raise HttpStatusError(f"HTTP {response.status}", response.status)
-        if not self._plan.validate(response.content):
-            raise InvalidPageError("invalid or truncated image data")
         return response.content
 
     def _is_cached(self, path: Path) -> bool:

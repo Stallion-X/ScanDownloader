@@ -5,6 +5,7 @@
 ## 功能
 
 - **Gallica(法国国家图书馆)**:通过 IIIF 接口下载每页的全分辨率原图。
+- **Belgica(比利时皇家图书馆 KBR)**:馆藏记录页 `https://belgica.kbr.be/BELGICA/doc/SYRACUSE/...`、`https://uurl.kbr.be/...` 或查看器链接都可以。一条记录有多个分册时按顺序合成一个文档。查看器只提供 768 像素的切片,程序下载全分辨率的切片再拼成整页。
 - **Polona(波兰国家图书馆)**:`https://polona.pl/item/...` 或 `https://polona.pl/item-view/...`,通过 IIIF 下载每页原图。
 - **Internet Archive(archive.org)**:`https://archive.org/details/<条目名>`。条目里有页面扫描包(`*_jp2.zip`)的图书都能下,每页通过 IIIF 取全尺寸 JPEG;只有文字或音频的条目会提示没有页面图片。
 - **Schott Music 乐谱预览**:`https://www.schott-music.com/en/pdfpreview/index/view/id/...` 这类预览页。下载预览服务器生成的 XOD 文件,再直接转成 PDF:封面文字可选中,谱页是原始分辨率的扫描图,不重新渲染。
@@ -88,7 +89,7 @@ python -m pytest       # 跑测试
 | --- | --- |
 | `app.py` | 入口:日志、配置、插件加载,启动窗口 |
 | `scandl/` | 下载核心:配置、HTTP、下载引擎、任务队列、打包、插件加载 |
-| `scandl/providers/` | 内置网站:Gallica、Schott Music、Polona、archive.org |
+| `scandl/providers/` | 内置网站:Gallica、Schott Music、Belgica(KBR)、Polona、archive.org |
 | `gui/` | tkinter 界面 |
 | `tests/` | pytest 测试 |
 | `build.ps1` | PyInstaller 单文件打包脚本 |
@@ -99,7 +100,7 @@ python -m pytest       # 跑测试
 `legacy/` 里是早年手写的下载脚本,只做存档,不再维护:
 
 - `PicSpiderTemplate.py` 按切片下载一页的各个小块,再拼成整页。
-- `gallica.py`、`kbr.py`、`polona.py` 分别对应 Gallica、比利时皇家图书馆(KBR)、波兰数字图书馆(Polona),配置在同名的 `*_spider.yml` 里。
+- `gallica.py`、`kbr.py`、`polona.py` 分别对应 Gallica、比利时皇家图书馆(KBR)、波兰数字图书馆(Polona),配置在同名的 `*_spider.yml` 里。这三个网站现在都由图形界面版内置支持。
 - `archive.org.py` 下载单本 archive.org 图书的页面图片,现在也由图形界面版内置支持。
 
 在 `legacy/` 目录里运行,依赖见 `legacy/requirements.txt`。

@@ -22,7 +22,8 @@ ScanDownloader 插件说明 (Plugin guide)
    推荐继承 scandl.provider_api.BaseProvider, 只需实现 name / matches / resolve。
 
 3. 数据结构 (scandl.types)
-   Page(index, label, url, ext="jpg")
+   Page(index, label, url, ext="jpg", tiles=None)
+   Tiles(width, height, size, url)  url 含 {x} {y}: 网站只给切片时, 程序按格子下载并拼成整页
    Document(provider, doc_id, title, source_url, pages, headers={})
    http.get(url, headers=None, timeout_s=None) 返回 HttpResponse(status, content)。
    http.exchange(url, message, accept) 用于 WebSocket: 连接后发送 message,
